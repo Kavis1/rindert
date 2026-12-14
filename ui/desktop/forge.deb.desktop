@@ -1,7 +1,7 @@
 [Desktop Entry]
-Name=Goose
-Exec=/usr/lib/goose/Goose %U
-Icon=/usr/share/pixmaps/goose.png
+Name=Rindert
+Exec=/usr/lib/rindert/Rindert %U
+Icon=/usr/share/pixmaps/rindert.png
 Terminal=false
 Type=Application
 Categories=Development;

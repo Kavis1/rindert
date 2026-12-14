@@ -399,20 +399,20 @@ jobs:
       - name: Upload .deb package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: Goose-linux-${{ matrix.electron_arch }}${{ matrix.variant_suffix }}-deb
+          name: Rindert-linux-${{ matrix.electron_arch }}${{ matrix.variant_suffix }}-deb
           path: ui/desktop/out/make/deb/${{ matrix.electron_arch }}/*${{ matrix.variant_suffix }}.deb
           if-no-files-found: error
 
       - name: Upload .rpm package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: Goose-linux-${{ matrix.electron_arch }}${{ matrix.variant_suffix }}-rpm
+          name: Rindert-linux-${{ matrix.electron_arch }}${{ matrix.variant_suffix }}-rpm
           path: ui/desktop/out/make/rpm/${{ matrix.electron_arch }}/*${{ matrix.variant_suffix }}.rpm
           if-no-files-found: error
 
       - name: Upload .flatpak package
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: Goose-linux-${{ matrix.electron_arch }}${{ matrix.variant_suffix }}-flatpak
+          name: Rindert-linux-${{ matrix.electron_arch }}${{ matrix.variant_suffix }}-flatpak
           path: ui/desktop/out/make/flatpak/${{ matrix.flatpak_arch }}/*${{ matrix.variant_suffix }}.flatpak
           if-no-files-found: error

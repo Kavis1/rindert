@@ -19,7 +19,7 @@ let cfg = {
   // Protocol registration
   protocols: [
     {
-      name: 'GooseProtocol',
+      name: 'RindertProtocol',
       schemes: ['goose'],
     },
   ],
@@ -36,9 +36,9 @@ let cfg = {
     ],
     // Usage descriptions for macOS TCC (Transparency, Consent, and Control)
     NSMicrophoneUsageDescription:
-      'Goose needs access to your microphone for voice dictation.',
+      'Rindert needs access to your microphone for voice dictation.',
     NSAppleEventsUsageDescription:
-      'Goose needs access to send Apple Events to control other apps on your behalf.',
+      'Rindert needs access to send Apple Events to control other apps on your behalf.',
   },
 };
 
@@ -73,8 +73,8 @@ module.exports = {
       name: '@electron-forge/publisher-github',
       config: {
         repository: {
-          owner: process.env.GITHUB_OWNER || 'aaif-goose',
-          name: process.env.GITHUB_REPO || 'goose',
+          owner: process.env.GITHUB_OWNER || 'Kavis1',
+          name: process.env.GITHUB_REPO || 'rindert',
         },
         prerelease: false,
         draft: true,
@@ -95,10 +95,10 @@ module.exports = {
     {
       name: '@electron-forge/maker-deb',
       config: {
-        name: 'Goose',
-        bin: 'Goose',
+        name: 'Rindert',
+        bin: 'Rindert',
         maintainer: 'AAIF (Agentic AI Foundation)',
-        homepage: 'https://goose-docs.ai/',
+        homepage: 'https://github.com/Kavis1/rindert',
         categories: ['Development'],
         desktopTemplate: './forge.deb.desktop',
         options: {
@@ -111,10 +111,10 @@ module.exports = {
     {
       name: '@electron-forge/maker-rpm',
       config: {
-        name: 'Goose',
-        bin: 'Goose',
+        name: 'Rindert',
+        bin: 'Rindert',
         maintainer: 'AAIF (Agentic AI Foundation)',
-        homepage: 'https://goose-docs.ai/',
+        homepage: 'https://github.com/Kavis1/rindert',
         categories: ['Development'],
         desktopTemplate: './forge.rpm.desktop',
         options: {
@@ -128,17 +128,16 @@ module.exports = {
       name: '@electron-forge/maker-flatpak',
       config: {
         options: {
-          id: 'io.github.block.Goose', // NOTE: kept for backwards compat with existing installs
+          id: 'io.github.kavis1.Rindert',
           categories: ['Development'],
           mimeType: ['x-scheme-handler/goose'],
           icon: {
-            scalable: 'src/images/icon.svg',
             '512x512': 'src/images/icon-512.png',
           },
-          homepage: 'https://goose-docs.ai/',
+          homepage: 'https://github.com/Kavis1/rindert',
           runtimeVersion: '25.08',
           baseVersion: '25.08',
-          bin: 'Goose',
+          bin: 'Rindert',
           modules: [
             {
               name: 'libbz2-shim',

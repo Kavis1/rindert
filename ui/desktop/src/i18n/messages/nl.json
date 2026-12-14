@@ -1436,15 +1436,6 @@
   "headersSection.value": {
     "defaultMessage": "Waarde"
   },
-  "hub.goodAfternoon": {
-    "defaultMessage": "Goedemiddag"
-  },
-  "hub.goodEvening": {
-    "defaultMessage": "Goedenavond"
-  },
-  "hub.goodMorning": {
-    "defaultMessage": "Goedemorgen"
-  },
   "huggingFaceModelSearch.download": {
     "defaultMessage": "Downloaden"
   },

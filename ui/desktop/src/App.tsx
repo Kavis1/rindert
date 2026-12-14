@@ -67,13 +67,22 @@ function PageViewTracker() {
 // Route Components
 const HubRouteWrapper = ({
   draftRef,
+  projectDirRef,
   liveVoice,
 }: {
   draftRef: RefObject<string>;
+  projectDirRef: RefObject<string | undefined>;
   liveVoice: LiveVoiceController;
 }) => {
   const setView = useNavigation();
-  return <Hub setView={setView} draftRef={draftRef} liveVoice={liveVoice} />;
+  return (
+    <Hub
+      setView={setView}
+      draftRef={draftRef}
+      projectDirRef={projectDirRef}
+      liveVoice={liveVoice}
+    />
+  );
 };
 
 export function resolveSessionInitialMessage(
@@ -359,6 +368,7 @@ export function AppInner() {
   // here so it outlives that unmount, and in a ref rather than state because nothing
   // above the outlet has to render on a keystroke.
   const hubDraftRef = useRef('');
+  const projectDirRef = useRef<string | undefined>(undefined);
 
   const MAX_ACTIVE_SESSIONS = 10;
 
@@ -683,7 +693,13 @@ export function AppInner() {
             >
               <Route
                 index
-                element={<HubRouteWrapper draftRef={hubDraftRef} liveVoice={liveVoice} />}
+                element={
+                  <HubRouteWrapper
+                    draftRef={hubDraftRef}
+                    projectDirRef={projectDirRef}
+                    liveVoice={liveVoice}
+                  />
+                }
               />
               <Route
                 path="pair"

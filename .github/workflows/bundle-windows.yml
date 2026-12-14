@@ -271,11 +271,11 @@ jobs:
         shell: bash
         run: |
           cd ui/desktop
-          mkdir -p ./out/Goose-win32-x64/resources/bin
-          cp -r src/bin/* out/Goose-win32-x64/resources/bin/
+          mkdir -p ./out/Rindert-win32-x64/resources/bin
+          cp -r src/bin/* out/Rindert-win32-x64/resources/bin/
 
           mkdir -p ./dist-windows
-          cp -r ./out/Goose-win32-x64/* ./dist-windows/
+          cp -r ./out/Rindert-win32-x64/* ./dist-windows/
 
           ls -la ./dist-windows/
           ls -la ./dist-windows/resources/bin/
@@ -318,14 +318,14 @@ jobs:
           trusted-signing-account-name: ${{ secrets.AZURE_SIGNING_ACCOUNT_NAME }}
           certificate-profile-name: ${{ secrets.AZURE_CERTIFICATE_PROFILE_NAME }}
           files: |
-            ${{ github.workspace }}/dist-windows/Goose.exe
+            ${{ github.workspace }}/dist-windows/Rindert.exe
             ${{ github.workspace }}/dist-windows/resources/bin/goose.exe
 
       - name: Verify signed executables
         shell: pwsh
         run: |
           $files = @(
-            "dist-windows/Goose.exe",
+            "dist-windows/Rindert.exe",
             "dist-windows/resources/bin/goose.exe"
           )
           foreach ($file in $files) {
@@ -349,13 +349,13 @@ jobs:
         shell: bash
         env:
           VARIANT_SUFFIX: ${{ inputs.windows_variant == 'cuda' && '-cuda' || '' }}
-        run: 7z a -tzip "Goose-win32-x64${VARIANT_SUFFIX}.zip" dist-windows/
+        run: 7z a -tzip "Rindert-win32-x64${VARIANT_SUFFIX}.zip" dist-windows/
 
       - name: Upload signed Windows build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: Goose-win32-x64${{ inputs.windows_variant == 'cuda' && '-cuda' || '' }}
-          path: Goose-win32-x64${{ inputs.windows_variant == 'cuda' && '-cuda' || '' }}.zip
+          name: Rindert-win32-x64${{ inputs.windows_variant == 'cuda' && '-cuda' || '' }}
+          path: Rindert-win32-x64${{ inputs.windows_variant == 'cuda' && '-cuda' || '' }}.zip
           if-no-files-found: error
           overwrite: true
 
@@ -375,13 +375,13 @@ jobs:
         shell: bash
         env:
           VARIANT_SUFFIX: ${{ inputs.windows_variant == 'cuda' && '-cuda' || '' }}
-        run: 7z a -tzip "Goose-win32-x64${VARIANT_SUFFIX}.zip" dist-windows/
+        run: 7z a -tzip "Rindert-win32-x64${VARIANT_SUFFIX}.zip" dist-windows/
 
       - name: Upload Windows build
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: Goose-win32-x64${{ inputs.windows_variant == 'cuda' && '-cuda' || '' }}
-          path: Goose-win32-x64${{ inputs.windows_variant == 'cuda' && '-cuda' || '' }}.zip
+          name: Rindert-win32-x64${{ inputs.windows_variant == 'cuda' && '-cuda' || '' }}
+          path: Rindert-win32-x64${{ inputs.windows_variant == 'cuda' && '-cuda' || '' }}.zip
           if-no-files-found: error
           overwrite: true
 
@@ -487,9 +487,9 @@ jobs:
         if: ${{ inputs.signing }}
         shell: pwsh
         run: |
-          $setup = (Resolve-Path "ui/desktop/out/make/nsis/win32/x64/Goose-win32-x64-setup.exe").Path
+          $setup = (Resolve-Path "ui/desktop/out/make/nsis/win32/x64/Rindert-win32-x64-setup.exe").Path
           Start-Process -FilePath $setup -ArgumentList "/S" -Wait
-          $files = @($setup, "$env:LOCALAPPDATA\Programs\Goose\Uninstall Goose.exe")
+          $files = @($setup, "$env:LOCALAPPDATA\Programs\Rindert\Uninstall Rindert.exe")
           foreach ($file in $files) {
             Write-Output "Verifying signature: $file"
             $sig = Get-AuthenticodeSignature $file
@@ -500,7 +500,7 @@ jobs:
       - name: Upload Windows installer
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
         with:
-          name: Goose-win32-x64-setup
-          path: ui/desktop/out/make/nsis/win32/x64/Goose-win32-x64-setup.exe
+          name: Rindert-win32-x64-setup
+          path: ui/desktop/out/make/nsis/win32/x64/Rindert-win32-x64-setup.exe
           if-no-files-found: error
           overwrite: true

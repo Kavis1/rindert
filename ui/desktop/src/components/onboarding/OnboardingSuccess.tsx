@@ -16,7 +16,7 @@ const i18n = defineMessages({
   },
   allSet: {
     id: 'onboardingSuccess.allSet',
-    defaultMessage: "You're all set to start using goose.",
+    defaultMessage: "You're all set to start using Rindert.",
   },
   privacyTitle: {
     id: 'onboardingSuccess.privacyTitle',

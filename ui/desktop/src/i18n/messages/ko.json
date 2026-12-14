@@ -1358,15 +1358,6 @@
   "headersSection.value": {
     "defaultMessage": "값"
   },
-  "hub.goodAfternoon": {
-    "defaultMessage": "좋은 오후예요"
-  },
-  "hub.goodEvening": {
-    "defaultMessage": "좋은 저녁이에요"
-  },
-  "hub.goodMorning": {
-    "defaultMessage": "좋은 아침이에요"
-  },
   "huggingFaceModelSearch.download": {
     "defaultMessage": "다운로드"
   },

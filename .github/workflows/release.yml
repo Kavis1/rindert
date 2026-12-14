@@ -194,7 +194,7 @@ jobs:
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8  # v4.2.2
         with:
           subject-path: |
-            Goose-win32-x64-setup.exe
+            Rindert-win32-x64-setup.exe
             installer.yml
 
       - name: Attest macOS update manifest
@@ -274,5 +274,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release upload "${GITHUB_REF_NAME}" Goose-win32-x64-setup.exe installer.yml --clobber
-          gh release upload stable Goose-win32-x64-setup.exe installer.yml --clobber
+          gh release upload "${GITHUB_REF_NAME}" Rindert-win32-x64-setup.exe installer.yml --clobber
+          gh release upload stable Rindert-win32-x64-setup.exe installer.yml --clobber

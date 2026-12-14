@@ -1436,15 +1436,6 @@
   "headersSection.value": {
     "defaultMessage": "Value"
   },
-  "hub.goodAfternoon": {
-    "defaultMessage": "Good afternoon"
-  },
-  "hub.goodEvening": {
-    "defaultMessage": "Good evening"
-  },
-  "hub.goodMorning": {
-    "defaultMessage": "Good morning"
-  },
   "huggingFaceModelSearch.download": {
     "defaultMessage": "Download"
   },
@@ -1788,7 +1779,7 @@
     "defaultMessage": "Toggle Navigation"
   },
   "launcher.placeholder": {
-    "defaultMessage": "Ask goose anything..."
+    "defaultMessage": "Ask Rindert anything..."
   },
   "liveVoice.connecting": {
     "defaultMessage": "Connecting Live voice"
@@ -2490,19 +2481,19 @@
     "defaultMessage": "The server may be starting up or temporarily unavailable."
   },
   "onboardingGuard.checkProviderErrorTitle": {
-    "defaultMessage": "Unable to connect to Goose server"
+    "defaultMessage": "Unable to connect to the agent engine"
   },
   "onboardingGuard.retry": {
     "defaultMessage": "Retry"
   },
   "onboardingGuard.welcomeDescription": {
-    "defaultMessage": "Your local AI agent. Connect an AI model provider to get started."
+    "defaultMessage": "Connect a model provider to start working on Roblox projects."
   },
   "onboardingGuard.welcomeTitle": {
-    "defaultMessage": "Welcome to goose"
+    "defaultMessage": "Welcome to Rindert"
   },
   "onboardingSuccess.allSet": {
-    "defaultMessage": "You're all set to start using goose."
+    "defaultMessage": "You're all set to start using Rindert."
   },
   "onboardingSuccess.connectedTo": {
     "defaultMessage": "Connected to {providerName}"
@@ -3340,6 +3331,102 @@
   },
   "responseStyle.detailedLabel": {
     "defaultMessage": "Detailed"
+  },
+  "rindert.agents": {
+    "defaultMessage": "Agents"
+  },
+  "rindert.history": {
+    "defaultMessage": "Session history"
+  },
+  "rindert.noProject": {
+    "defaultMessage": "Choose a project folder to get started."
+  },
+  "rindert.openProject": {
+    "defaultMessage": "Open folder"
+  },
+  "rindert.project": {
+    "defaultMessage": "Project"
+  },
+  "rindert.projectEmpty": {
+    "defaultMessage": "No entries to display."
+  },
+  "rindert.projectError": {
+    "defaultMessage": "Could not open the project folder."
+  },
+  "rindert.projectLoading": {
+    "defaultMessage": "Loading project files…"
+  },
+  "rindert.projectRemote": {
+    "defaultMessage": "Files are stored on the remote backend."
+  },
+  "rindert.role.animator": {
+    "defaultMessage": "Animator"
+  },
+  "rindert.role.animator.hint": {
+    "defaultMessage": "Rigs, animation clips and effects"
+  },
+  "rindert.role.animator.prompt": {
+    "defaultMessage": "Work as the Roblox animator. Define rig, loop timing, trajectory and effects as applicable. Report how the result was previewed and verified."
+  },
+  "rindert.role.builder": {
+    "defaultMessage": "World builder"
+  },
+  "rindert.role.builder.hint": {
+    "defaultMessage": "Maps, routes and object placement"
+  },
+  "rindert.role.builder.prompt": {
+    "defaultMessage": "Work as the Roblox world builder. Plan map layout, routes and object placement. Check scale, clearance and traversability. State which checks require Roblox Studio if it is unavailable."
+  },
+  "rindert.role.economy": {
+    "defaultMessage": "Economy designer"
+  },
+  "rindert.role.economy.hint": {
+    "defaultMessage": "Progression, prices and monetization"
+  },
+  "rindert.role.economy.prompt": {
+    "defaultMessage": "Work as the Roblox economy designer. Review rewards, progression and pricing. Use test configuration for purchase validation and do not publish or change live products."
+  },
+  "rindert.role.gameplay": {
+    "defaultMessage": "Gameplay programmer"
+  },
+  "rindert.role.gameplay.hint": {
+    "defaultMessage": "Luau and game mechanics"
+  },
+  "rindert.role.gameplay.prompt": {
+    "defaultMessage": "Work as the Roblox gameplay programmer. Implement and verify the requested Luau mechanics. Keep authoritative game state on the server."
+  },
+  "rindert.role.interface": {
+    "defaultMessage": "UI designer"
+  },
+  "rindert.role.interface.hint": {
+    "defaultMessage": "Screens, controls and interaction states"
+  },
+  "rindert.role.interface.prompt": {
+    "defaultMessage": "Work as the Roblox UI designer. Use localized strings and account for keyboard, gamepad and touch input and responsive layouts."
+  },
+  "rindert.role.modeller": {
+    "defaultMessage": "3D modeller"
+  },
+  "rindert.role.modeller.hint": {
+    "defaultMessage": "Meshes, materials and import preparation"
+  },
+  "rindert.role.modeller.prompt": {
+    "defaultMessage": "Work as the Roblox 3D modeller. Account for scale, pivot, materials and collision geometry. Use available tools and report any export or import that could not be verified."
+  },
+  "rindert.role.tester": {
+    "defaultMessage": "Tester"
+  },
+  "rindert.role.tester.hint": {
+    "defaultMessage": "Playtests and reproducible bug reports"
+  },
+  "rindert.role.tester.prompt": {
+    "defaultMessage": "Work as the Roblox tester. Reproduce the requested scenario, distinguish verified results from untested behavior and provide reproduction steps for defects."
+  },
+  "rindert.startFailed": {
+    "defaultMessage": "Could not start the agent session"
+  },
+  "rindert.task": {
+    "defaultMessage": "Task for {role}"
   },
   "scheduleDetailView.actions": {
     "defaultMessage": "Actions"

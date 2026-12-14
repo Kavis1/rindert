@@ -1,10 +1,11 @@
 /**
  * @vitest-environment jsdom
  */
-import { act, render, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router';
 import Hub from './Hub';
+import { workspaceRoles } from './ProjectWorkspace';
 import { IntlTestWrapper } from '../i18n/test-utils';
 import { createSession } from '../sessions';
 import { UserInput } from '../types/message';
@@ -92,7 +93,12 @@ function renderHub(draftRef: { current: string }, setView = vi.fn(), initialWork
   return render(
     <IntlTestWrapper>
       <MemoryRouter initialEntries={[{ pathname: '/', state: { workingDir: initialWorkingDir } }]}>
-        <Hub setView={setView} draftRef={draftRef} liveVoice={liveVoice} />
+        <Hub
+          setView={setView}
+          draftRef={draftRef}
+          liveVoice={liveVoice}
+          projectDirRef={{ current: undefined }}
+        />
       </MemoryRouter>
     </IntlTestWrapper>
   );
@@ -107,6 +113,10 @@ async function submit() {
 describe('Hub', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    Object.assign(window.electron, {
+      listFiles: vi.fn().mockResolvedValue(['default.project.json']),
+      directoryChooser: vi.fn().mockResolvedValue({ canceled: false, filePaths: ['/projects/forest'] }),
+    });
     liveVoice.activeSessionId = null;
     liveVoice.liveVoiceSessionId = null;
     liveVoice.phase = 'idle';
@@ -131,6 +141,30 @@ describe('Hub', () => {
       });
     }
   );
+
+  it('opens the project folder and submits a task with the selected role', async () => {
+    const setView = vi.fn();
+    vi.mocked(createSession).mockResolvedValue({ id: 'session-1' } as Session);
+    renderHub({ current: '' }, setView);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Open folder' }));
+    await waitFor(() => expect(captured.chatInput?.workingDir).toBe('/projects/forest'));
+    expect(await screen.findByText('default.project.json')).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /^World builder/ }));
+    await submit();
+
+    expect(createSession).toHaveBeenCalledWith('/projects/forest', { allExtensions: [] });
+    expect(setView).toHaveBeenCalledWith(
+      'pair',
+      expect.objectContaining({
+        initialMessage: {
+          msg: workspaceRoles.builder.prompt.defaultMessage + '\n\n' + DRAFT,
+          images: [],
+        },
+      })
+    );
+  });
 
   it('requests Live voice availability again after ACP recovers', async () => {
     let recoveryChanged: ((recovering: boolean) => void) | undefined;
