@@ -3335,6 +3335,99 @@
   "rindert.history": {
     "defaultMessage": "Session history"
   },
+  "rindert.map.add": {
+    "defaultMessage": "New part"
+  },
+  "rindert.map.axis": {
+    "defaultMessage": "{label}, {axis} axis"
+  },
+  "rindert.map.ball": {
+    "defaultMessage": "Ball"
+  },
+  "rindert.map.block": {
+    "defaultMessage": "Block"
+  },
+  "rindert.map.canvas": {
+    "defaultMessage": "Map viewport"
+  },
+  "rindert.map.collision": {
+    "defaultMessage": "{part} overlaps {other}"
+  },
+  "rindert.map.color": {
+    "defaultMessage": "Color"
+  },
+  "rindert.map.conflict": {
+    "defaultMessage": "Roblox Studio found overlaps."
+  },
+  "rindert.map.cylinder": {
+    "defaultMessage": "Cylinder"
+  },
+  "rindert.map.empty": {
+    "defaultMessage": "No parts in this map."
+  },
+  "rindert.map.fit": {
+    "defaultMessage": "Frame map"
+  },
+  "rindert.map.graphicsError": {
+    "defaultMessage": "The 3D viewport requires WebGL. You can still edit parts in the list."
+  },
+  "rindert.map.invalid": {
+    "defaultMessage": "Check the part ID, dimensions and coordinates."
+  },
+  "rindert.map.loading": {
+    "defaultMessage": "Loading map editor…"
+  },
+  "rindert.map.missing": {
+    "defaultMessage": "This part is no longer in the map."
+  },
+  "rindert.map.name": {
+    "defaultMessage": "Part ID"
+  },
+  "rindert.map.parts": {
+    "defaultMessage": "Map parts"
+  },
+  "rindert.map.pending": {
+    "defaultMessage": "Checking placement in Roblox Studio…"
+  },
+  "rindert.map.position": {
+    "defaultMessage": "Position (studs)"
+  },
+  "rindert.map.readError": {
+    "defaultMessage": "The map file could not be read."
+  },
+  "rindert.map.remove": {
+    "defaultMessage": "Remove part"
+  },
+  "rindert.map.rotation": {
+    "defaultMessage": "Rotation (degrees)"
+  },
+  "rindert.map.save": {
+    "defaultMessage": "Validate and place"
+  },
+  "rindert.map.saved": {
+    "defaultMessage": "Map saved."
+  },
+  "rindert.map.select": {
+    "defaultMessage": "Select a part to edit it."
+  },
+  "rindert.map.shape": {
+    "defaultMessage": "Shape"
+  },
+  "rindert.map.size": {
+    "defaultMessage": "Size (studs)"
+  },
+  "rindert.map.stale": {
+    "defaultMessage": "The map changed. Select the part again to edit the latest version."
+  },
+  "rindert.map.studioUnavailable": {
+    "defaultMessage": "Open the target place in a single Roblox Studio window in edit mode and enable its MCP server in Assistant settings."
+  },
+  "rindert.map.title": {
+    "defaultMessage": "3D map"
+  },
+  "rindert.map.writeError": {
+    "defaultMessage": "The map could not be saved."
+  },
   "rindert.noProject": {
     "defaultMessage": "Choose a project folder to get started."
   },

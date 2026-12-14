@@ -30,10 +30,13 @@ import { connectRemoteBackend } from './remoteBackends';
 import { installBackendCertificateVerifiers } from './backendCertificateVerifier';
 import { configureProxy } from './proxy';
 import { startGooseServe } from './gooseServe';
+import { MapMcpBridge } from './map/bridge';
+import { ProjectMapStore } from './map/store';
+import { validateInStudio } from './map/studio';
 import { getLoginShellPath } from './loginShellPath';
 import { GooseServeLeaseRegistry, type GooseServeLease } from './gooseServeLeaseRegistry';
 import { normalizeAcpHttpBaseUrl } from './acp/url';
-import { expandTilde, sanitizeGoosePathRoot } from './utils/pathUtils';
+import { expandTilde, resolveGoosePathRoot } from './utils/pathUtils';
 import log from './utils/logger';
 import { ensureWinShims } from './utils/winShims';
 import { addRecentDir, loadRecentDirs } from './utils/recentDirs';
@@ -924,11 +927,15 @@ const getExternalBackendForCsp = (settings: Settings) => {
   };
 };
 
+const rindertDataRoot =
+  resolveGoosePathRoot(process.env.RINDERT_DATA_DIR) ?? path.join(app.getPath('userData'), 'engine');
+process.env.GOOSE_PATH_ROOT = rindertDataRoot;
+
 let appConfig = {
   GOOSE_DEFAULT_PROVIDER: defaultProvider,
   GOOSE_DEFAULT_MODEL: defaultModel,
   GOOSE_PREDEFINED_MODELS: predefinedModels,
-  GOOSE_PATH_ROOT: sanitizeGoosePathRoot(process.env),
+  GOOSE_PATH_ROOT: rindertDataRoot,
   GOOSE_WORKING_DIR: '',
   // Whether the window is bound to an external backend (fixed at window
   // creation via gooseServeLeases) and which URL it is bound to.
@@ -1893,6 +1900,24 @@ ipcMain.on('react-ready', (event) => {
 ipcMain.handle('open-external', async (event, url: string) => {
   const senderWindow = BrowserWindow.fromWebContents(event.sender) ?? undefined;
   return openExternalUrl(url, senderWindow, getConfiguredGooseLocale());
+});
+
+const projectMaps = new ProjectMapStore(validateInStudio);
+const mapBridge = new MapMcpBridge(projectMaps);
+
+ipcMain.handle('rindert-map:read', (event, directory) => {
+  requireRegularRendererWindow(event);
+  return projectMaps.read(directory);
+});
+
+ipcMain.handle('rindert-map:edit', (event, directory, request) => {
+  requireRegularRendererWindow(event);
+  return projectMaps.edit(directory, request);
+});
+
+ipcMain.handle('rindert-map:endpoint', (event, directory) => {
+  requireRegularRendererWindow(event);
+  return mapBridge.endpoint(directory);
 });
 
 ipcMain.handle('directory-chooser', async () => {
@@ -3100,6 +3125,7 @@ async function getAllowList(): Promise<string[] | null> {
 }
 
 app.on('will-quit', async () => {
+  mapBridge.close();
   const gooseServeLeaseCount = gooseServeLeases.activeLeaseCount();
   if (gooseServeLeaseCount > 0) {
     log.info(`App quitting, cleaning up ${gooseServeLeaseCount} backend lease(s)`);

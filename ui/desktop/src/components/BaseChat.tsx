@@ -1,3 +1,4 @@
+import MapPanel from '../map/MapPanel';
 import { AppEvents } from '../constants/events';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { defineMessages, useIntl } from '../i18n';
@@ -456,9 +457,23 @@ export default function BaseChat({
     );
   }
 
+  const mapDirectory =
+    !isSubagentSession &&
+    !recipe &&
+    isActiveSession &&
+    window.appConfig?.get('GOOSE_EXTERNAL_BACKEND') !== true &&
+    typeof window.electron?.readProjectMap === 'function'
+      ? session?.working_dir
+      : undefined;
+
   return (
-    <div className="h-full flex flex-col min-h-0">
-      <MainPanelLayout backgroundColor={'bg-background-primary'} removeTopPadding={true}>
+    <div className="@container/mapchat flex h-full min-h-0 flex-col @4xl/mapchat:flex-row">
+      <MainPanelLayout
+        backgroundColor="bg-background-primary"
+        removeTopPadding
+        fillParent
+        className="min-h-0 min-w-0 flex-1"
+      >
         {/* Chat container with sticky recipe header */}
         <div className="flex flex-col flex-1 min-h-0 relative">
           {/* Goose watermark - top right */}
@@ -626,6 +641,11 @@ export default function BaseChat({
           </ChatInputCard>
         )}
       </MainPanelLayout>
+      {mapDirectory && (
+        <div className="max-h-[45%] overflow-y-auto border-t border-border-primary p-2 @4xl/mapchat:h-full @4xl/mapchat:max-h-full @4xl/mapchat:w-[42%] @4xl/mapchat:border-s @4xl/mapchat:border-t-0">
+          <MapPanel key={mapDirectory} directory={mapDirectory} />
+        </div>
+      )}
     </div>
   );
 }

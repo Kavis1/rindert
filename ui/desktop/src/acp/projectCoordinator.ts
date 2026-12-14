@@ -1,3 +1,4 @@
+import { ensureProjectMapTools } from './projectMapTools';
 import { getAcpClient } from './acpConnection';
 import { addSessionExtension, getSessionExtensions } from './session-extensions';
 
@@ -24,10 +25,17 @@ Sequence dependent work and isolate file ownership for independent work. Review 
 result, resume a specialist or delegate follow-up work when needed, and run integration
 checks before reporting completion. For a question that needs no project work, answer
 directly. If tools or permissions limit a check, report what was actually verified.
+For spatial placement in a local project, use the Rindert Map MCP tools. Read the current
+map revision first. If Roblox Studio reports a conflict, adjust the proposed position,
+dimensions or rotation and retry with the current revision. Do not edit rindert.map.json
+by hand to bypass validation. Report when Studio validation is unavailable.
 Use the user's language in the conversation.
 `.trim();
 
-export async function configureProjectCoordinator(sessionId: string): Promise<void> {
+export async function configureProjectCoordinator(
+  sessionId: string,
+  directory: string
+): Promise<void> {
   const extensions = await getSessionExtensions(sessionId);
   const summon = extensions.find(
     (extension) => extension.type === 'platform' && extension.name === delegationExtension
@@ -40,6 +48,7 @@ export async function configureProjectCoordinator(sessionId: string): Promise<vo
       available_tools: [delegationTool],
     });
   }
+  await ensureProjectMapTools(sessionId, directory, true, extensions);
   const client = await getAcpClient();
   await client.goose.sessionSystemPromptSet_unstable({
     sessionId,

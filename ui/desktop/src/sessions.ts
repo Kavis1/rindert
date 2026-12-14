@@ -134,7 +134,7 @@ async function createAcpSession(
     });
     if (options?.coordinateProjectTask) {
       try {
-        await configureProjectCoordinator(session.id);
+        await configureProjectCoordinator(session.id, session.working_dir || workingDir);
       } catch (error) {
         await acpDeleteSession(session.id).catch((cleanupError) => {
           console.error('Failed to remove an unconfigured project session:', cleanupError);

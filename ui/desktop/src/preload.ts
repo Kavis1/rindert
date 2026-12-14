@@ -1,3 +1,4 @@
+import type { MapEdit, MapEditResult, MapState } from './map/schema';
 import Electron, { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { AcpConnectionInfo } from './gooseServeLeaseRegistry';
 import { Recipe } from './recipe';
@@ -125,6 +126,9 @@ type ElectronAPI = {
   writeGoosehints: (content: string) => Promise<boolean>;
   writeFile: (directory: string, content: string) => Promise<boolean>;
   ensureDirectory: (dirPath: string) => Promise<boolean>;
+  readProjectMap: (directory: string) => Promise<MapState>;
+  editProjectMap: (directory: string, request: MapEdit) => Promise<MapEditResult>;
+  getProjectMapEndpoint: (directory: string) => Promise<string>;
   listFiles: (dirPath: string, extension?: string) => Promise<string[]>;
   getAllowedExtensions: () => Promise<string[] | null>;
   getPathForFile: (file: File) => string;
@@ -221,6 +225,9 @@ const electronAPI: ElectronAPI = {
   writeFile: (filePath: string, content: string) =>
     ipcRenderer.invoke('write-file', filePath, content),
   ensureDirectory: (dirPath: string) => ipcRenderer.invoke('ensure-directory', dirPath),
+  readProjectMap: (directory) => ipcRenderer.invoke('rindert-map:read', directory),
+  editProjectMap: (directory, request) => ipcRenderer.invoke('rindert-map:edit', directory, request),
+  getProjectMapEndpoint: (directory) => ipcRenderer.invoke('rindert-map:endpoint', directory),
   listFiles: (dirPath: string, extension?: string) =>
     ipcRenderer.invoke('list-files', dirPath, extension),
   getPathForFile: (file: File) => webUtils.getPathForFile(file),

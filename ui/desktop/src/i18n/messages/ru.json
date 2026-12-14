@@ -3230,6 +3230,99 @@
   "rindert.history": {
     "defaultMessage": "История сессий"
   },
+  "rindert.map.add": {
+    "defaultMessage": "Новый объект"
+  },
+  "rindert.map.axis": {
+    "defaultMessage": "{label}, ось {axis}"
+  },
+  "rindert.map.ball": {
+    "defaultMessage": "Шар"
+  },
+  "rindert.map.block": {
+    "defaultMessage": "Блок"
+  },
+  "rindert.map.canvas": {
+    "defaultMessage": "Трёхмерная сцена карты"
+  },
+  "rindert.map.collision": {
+    "defaultMessage": "{part} пересекается с {other}"
+  },
+  "rindert.map.color": {
+    "defaultMessage": "Цвет"
+  },
+  "rindert.map.conflict": {
+    "defaultMessage": "Roblox Studio обнаружила пересечения."
+  },
+  "rindert.map.cylinder": {
+    "defaultMessage": "Цилиндр"
+  },
+  "rindert.map.empty": {
+    "defaultMessage": "На карте пока нет объектов."
+  },
+  "rindert.map.fit": {
+    "defaultMessage": "Показать всю карту"
+  },
+  "rindert.map.graphicsError": {
+    "defaultMessage": "Для 3D-сцены нужен WebGL. Объекты по-прежнему можно редактировать через список."
+  },
+  "rindert.map.invalid": {
+    "defaultMessage": "Проверьте идентификатор, размеры и координаты объекта."
+  },
+  "rindert.map.loading": {
+    "defaultMessage": "Загрузка редактора карты…"
+  },
+  "rindert.map.missing": {
+    "defaultMessage": "Этого объекта больше нет на карте."
+  },
+  "rindert.map.name": {
+    "defaultMessage": "Идентификатор объекта"
+  },
+  "rindert.map.parts": {
+    "defaultMessage": "Объекты карты"
+  },
+  "rindert.map.pending": {
+    "defaultMessage": "Roblox Studio проверяет размещение…"
+  },
+  "rindert.map.position": {
+    "defaultMessage": "Положение (студы)"
+  },
+  "rindert.map.readError": {
+    "defaultMessage": "Не удалось прочитать файл карты."
+  },
+  "rindert.map.remove": {
+    "defaultMessage": "Удалить объект"
+  },
+  "rindert.map.rotation": {
+    "defaultMessage": "Поворот (градусы)"
+  },
+  "rindert.map.save": {
+    "defaultMessage": "Проверить и разместить"
+  },
+  "rindert.map.saved": {
+    "defaultMessage": "Карта сохранена."
+  },
+  "rindert.map.select": {
+    "defaultMessage": "Выберите объект для редактирования."
+  },
+  "rindert.map.shape": {
+    "defaultMessage": "Форма"
+  },
+  "rindert.map.size": {
+    "defaultMessage": "Размер (студы)"
+  },
+  "rindert.map.stale": {
+    "defaultMessage": "Карта изменилась. Выберите объект ещё раз, чтобы отредактировать актуальную версию."
+  },
+  "rindert.map.studioUnavailable": {
+    "defaultMessage": "Откройте нужную карту в одном окне Roblox Studio в режиме редактирования и включите MCP-сервер в настройках Assistant."
+  },
+  "rindert.map.title": {
+    "defaultMessage": "3D-карта"
+  },
+  "rindert.map.writeError": {
+    "defaultMessage": "Не удалось сохранить карту."
+  },
   "rindert.noProject": {
     "defaultMessage": "Выберите папку проекта."
   },

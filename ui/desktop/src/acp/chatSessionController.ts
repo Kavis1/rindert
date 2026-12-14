@@ -1,3 +1,4 @@
+import { ensureProjectMapTools } from './projectMapTools';
 import { v7 as uuidv7 } from 'uuid';
 import type { GooseExtension } from '@aaif/goose-acp-client';
 import { AppEvents } from '../constants/events';
@@ -188,6 +189,9 @@ async function submitMessage(
   acpChatSessionActions.startPromptAttempt(sessionId, promptAttemptId);
 
   try {
+    if (snapshot?.session?.working_dir) {
+      await ensureProjectMapTools(sessionId, snapshot.session.working_dir);
+    }
     await acpPromptSession(sessionId, userMessage);
     if (acpChatSessionActions.clearPromptCancellation(sessionId, promptAttemptId)) {
       return;

@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Blocks, Folder, FolderOpen, History, Layers3 } from 'lucide-react';
 import { defineMessages, useIntl } from '../i18n';
 import { Button } from './ui/button';
+import MapPanel from '../map/MapPanel';
 
 export const workspaceMessages = defineMessages({
   project: { id: 'rindert.project', defaultMessage: 'Project' },
@@ -147,6 +148,11 @@ export default function ProjectWorkspace({
               {intl.formatMessage(m.task)}
             </h1>
             {children}
+            {!isRemote && workingDir && typeof window.electron?.readProjectMap === 'function' && (
+              <div className="mt-4">
+                <MapPanel key={workingDir} directory={workingDir} />
+              </div>
+            )}
           </div>
         </main>
       </div>
