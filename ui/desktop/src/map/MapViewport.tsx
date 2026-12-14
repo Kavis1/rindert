@@ -73,7 +73,8 @@ export function MapViewport({
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<{ group: Group; fit: () => void; render: () => void }>(null);
   const callbacks = useRef({ onSelect, onUnavailable });
-  const fitted = useRef(false);
+  const followScene = useRef(true);
+  const previousParts = useRef<MapPart[]>(undefined);
 
   useEffect(() => {
     callbacks.current = { onSelect, onUnavailable };
@@ -128,13 +129,17 @@ export function MapViewport({
       camera.aspect = clientWidth / clientHeight;
       camera.updateProjectionMatrix();
       renderer.setSize(clientWidth, clientHeight);
-      render();
+      if (followScene.current) fit();
+      else render();
     };
     const observer = new ResizeObserver(resize);
     observer.observe(element);
+    const stopFollowing = () => {
+      followScene.current = false;
+    };
     controls.addEventListener('change', render);
+    controls.addEventListener('start', stopFollowing);
     resize();
-    fit();
 
     const raycaster = new Raycaster();
     let down: Vector2 | undefined;
@@ -160,13 +165,15 @@ export function MapViewport({
       observer.disconnect();
       renderer.domElement.removeEventListener('pointerdown', pointerDown);
       renderer.domElement.removeEventListener('pointerup', pointerUp);
+      controls.removeEventListener('start', stopFollowing);
+      controls.removeEventListener('change', render);
       controls.dispose();
       clear(group);
       grid.dispose();
       renderer.dispose();
       renderer.domElement.remove();
       view.current = null;
-      fitted.current = false;
+      previousParts.current = undefined;
     };
   }, []);
 
@@ -175,13 +182,14 @@ export function MapViewport({
     if (!viewport) return;
     clear(viewport.group);
     for (const part of parts) viewport.group.add(meshFor(part, part.id === selected));
-    if (!fitted.current && parts.length) {
-      fitted.current = true;
-      viewport.fit();
-    } else viewport.render();
+    const sceneChanged = previousParts.current !== parts;
+    previousParts.current = parts;
+    if (sceneChanged && followScene.current) viewport.fit();
+    else viewport.render();
   }, [parts, selected]);
 
   useEffect(() => {
+    followScene.current = true;
     view.current?.fit();
   }, [frame]);
 
