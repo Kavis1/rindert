@@ -8,6 +8,17 @@ import { getConfiguredGooseExtensions } from '../acp/extensions';
 import { acpChatSessionController } from '../acp/chatSessionController';
 import { beginConfiguredRecipeParameterScope } from '../acp/recipeParamRequests';
 import { getAcpFeatureCapabilities } from '../acp/capabilities';
+import { getAcpClient } from '../acp/acpConnection';
+import { acpDeleteSession } from '../acp/sessions';
+
+const coordinator = vi.hoisted(() => ({
+  listExtensions: vi.fn(),
+  addExtension: vi.fn(),
+  setPrompt: vi.fn(),
+}));
+
+vi.mock('../acp/acpConnection', () => ({ getAcpClient: vi.fn() }));
+vi.mock('../acp/sessions', () => ({ acpDeleteSession: vi.fn().mockResolvedValue(undefined) }));
 
 vi.mock('../acp/extensions', async (importOriginal) => {
   const actual = await importOriginal<typeof import('../acp/extensions')>();
@@ -47,7 +58,10 @@ vi.mock('../acp/capabilities', () => ({
   getAcpFeatureCapabilities: vi.fn(),
 }));
 
-const testRecipe = vi.hoisted(() => ({ title: 'Test recipe', description: 'Recipe used in tests' }));
+const testRecipe = vi.hoisted(() => ({
+  title: 'Test recipe',
+  description: 'Recipe used in tests',
+}));
 
 const testSession: Session = {
   id: 'session-1',
@@ -89,6 +103,20 @@ const finishConfiguredRecipeParameterScope = vi.fn();
 
 describe('createSession ACP session extensions', () => {
   beforeEach(() => {
+    vi.mocked(getAcpClient).mockResolvedValue({
+      goose: {
+        sessionExtensionsList_unstable: coordinator.listExtensions
+          .mockReset()
+          .mockResolvedValue({ extensions: [] }),
+        sessionExtensionsAdd_unstable: coordinator.addExtension
+          .mockReset()
+          .mockResolvedValue(undefined),
+        sessionSystemPromptSet_unstable: coordinator.setPrompt
+          .mockReset()
+          .mockResolvedValue(undefined),
+      },
+    } as unknown as Awaited<ReturnType<typeof getAcpClient>>);
+    vi.mocked(acpDeleteSession).mockClear();
     Object.assign(window.electron, {
       hasAcceptedRecipeBefore: vi.fn(async () => true),
       recordRecipeHash: vi.fn(async () => true),
@@ -111,6 +139,34 @@ describe('createSession ACP session extensions', () => {
       localInference: false,
       recipeParameterScopes: true,
     });
+  });
+
+  it('adds delegation and appends the coordinator policy to a new project session', async () => {
+    await expect(
+      createSession('/tmp', { extensionConfigs: [], coordinateProjectTask: true })
+    ).resolves.toBe(testSession);
+
+    expect(coordinator.addExtension).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionId: testSession.id,
+        extension: expect.objectContaining({ type: 'platform', name: 'summon' }),
+      })
+    );
+    expect(coordinator.setPrompt).toHaveBeenCalledWith(
+      expect.objectContaining({
+        sessionId: testSession.id,
+        mode: 'append',
+        text: expect.stringContaining('delegate'),
+      })
+    );
+  });
+
+  it('removes the empty session if the coordinator policy cannot be installed', async () => {
+    const error = new Error('Coordinator configuration failed');
+    coordinator.setPrompt.mockRejectedValueOnce(error);
+
+    await expect(createSession('/tmp', { coordinateProjectTask: true })).rejects.toBe(error);
+    expect(acpDeleteSession).toHaveBeenCalledWith(testSession.id);
   });
 
   it('sends non-empty extension configs as ACP session extensions', async () => {

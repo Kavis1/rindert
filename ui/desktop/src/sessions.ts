@@ -13,6 +13,8 @@ import { decodeRecipe } from './acp/recipe';
 import { scanRecipe, type Recipe } from './recipe';
 import { listSavedRecipes } from './recipe/recipe_management';
 import { requestRecipeConsent } from './recipe/consent';
+import { configureProjectCoordinator } from './acp/projectCoordinator';
+import { acpDeleteSession } from './acp/sessions';
 
 export function getSessionDisplayName(session: Session): string {
   if (session.user_set_name) {
@@ -25,6 +27,7 @@ export function getSessionDisplayName(session: Session): string {
 }
 
 interface CreateSessionOptions {
+  coordinateProjectTask?: boolean;
   recipeDeeplink?: string;
   recipeId?: string;
   recipeParameters?: Record<string, string>;
@@ -123,12 +126,23 @@ async function createAcpSession(
       }
     }
     const gooseExtensions = await resolveGooseExtensions(selectedExtensionConfigs(options));
-    return await acpChatSessionController.createSession(workingDir, gooseExtensions, {
+    const session = await acpChatSessionController.createSession(workingDir, gooseExtensions, {
       recipeId: options?.recipeId,
       recipeDeeplink: options?.recipeDeeplink,
       recipeParameterScopeId: configuredParameterScope?.id,
       scheduledJobId: options?.scheduledJobId,
     });
+    if (options?.coordinateProjectTask) {
+      try {
+        await configureProjectCoordinator(session.id);
+      } catch (error) {
+        await acpDeleteSession(session.id).catch((cleanupError) => {
+          console.error('Failed to remove an unconfigured project session:', cleanupError);
+        });
+        throw error;
+      }
+    }
+    return session;
   } finally {
     configuredParameterScope?.finish();
   }
@@ -151,7 +165,10 @@ export async function startNewSession(
     allExtensions?: FixedExtensionEntry[];
   }
 ): Promise<Session> {
-  const session = await createSession(workingDir, options);
+  const session = await createSession(workingDir, {
+    ...options,
+    coordinateProjectTask: !options?.recipeId && !options?.recipeDeeplink,
+  });
   window.dispatchEvent(new CustomEvent(AppEvents.SESSION_CREATED, { detail: { session } }));
 
   const initialMessage = initialText ? { msg: initialText, images: [] } : undefined;

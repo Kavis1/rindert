@@ -3227,9 +3227,6 @@
   "responseStyle.detailedLabel": {
     "defaultMessage": "Подробный"
   },
-  "rindert.agents": {
-    "defaultMessage": "Агенты"
-  },
   "rindert.history": {
     "defaultMessage": "История сессий"
   },
@@ -3254,74 +3251,11 @@
   "rindert.projectRemote": {
     "defaultMessage": "Файлы находятся на удалённом сервере."
   },
-  "rindert.role.animator": {
-    "defaultMessage": "Аниматор"
-  },
-  "rindert.role.animator.hint": {
-    "defaultMessage": "Риги, клипы и эффекты"
-  },
-  "rindert.role.animator.prompt": {
-    "defaultMessage": "Работай как аниматор Roblox. При необходимости определи риг, длительность цикла, траекторию и эффекты. Укажи, как просматривал и проверял результат."
-  },
-  "rindert.role.builder": {
-    "defaultMessage": "Строитель"
-  },
-  "rindert.role.builder.hint": {
-    "defaultMessage": "Карты, маршруты и размещение объектов"
-  },
-  "rindert.role.builder.prompt": {
-    "defaultMessage": "Работай как строитель Roblox. Планируй компоновку карты, маршруты и размещение объектов. Проверь масштаб, свободное пространство и проходимость. Если Roblox Studio недоступна, укажи, какие проверки нужно выполнить в ней."
-  },
-  "rindert.role.economy": {
-    "defaultMessage": "Экономист"
-  },
-  "rindert.role.economy.hint": {
-    "defaultMessage": "Прогрессия, цены и монетизация"
-  },
-  "rindert.role.economy.prompt": {
-    "defaultMessage": "Работай как экономист Roblox. Проверь награды, прогрессию и цены. Проверяй покупки на тестовой конфигурации. Не публикуй и не изменяй боевые продукты."
-  },
-  "rindert.role.gameplay": {
-    "defaultMessage": "Программист механик"
-  },
-  "rindert.role.gameplay.hint": {
-    "defaultMessage": "Luau и игровые механики"
-  },
-  "rindert.role.gameplay.prompt": {
-    "defaultMessage": "Работай как программист механик Roblox. Реализуй и проверь запрошенные механики на Luau. Храни авторитетное состояние игры на сервере."
-  },
-  "rindert.role.interface": {
-    "defaultMessage": "Дизайнер интерфейсов"
-  },
-  "rindert.role.interface.hint": {
-    "defaultMessage": "Экраны, управление и состояния интерфейса"
-  },
-  "rindert.role.interface.prompt": {
-    "defaultMessage": "Работай как дизайнер интерфейсов Roblox. Используй локализованные строки и учитывай клавиатуру, геймпад, сенсорный ввод и разные размеры экрана."
-  },
-  "rindert.role.modeller": {
-    "defaultMessage": "3D-моделлер"
-  },
-  "rindert.role.modeller.hint": {
-    "defaultMessage": "Меши, материалы и подготовка к импорту"
-  },
-  "rindert.role.modeller.prompt": {
-    "defaultMessage": "Работай как 3D-моделлер Roblox. Учитывай масштаб, точку привязки, материалы и коллизионную геометрию. Используй доступные инструменты и укажи, какой экспорт или импорт не удалось проверить."
-  },
-  "rindert.role.tester": {
-    "defaultMessage": "Тестировщик"
-  },
-  "rindert.role.tester.hint": {
-    "defaultMessage": "Плейтесты и воспроизводимые отчёты об ошибках"
-  },
-  "rindert.role.tester.prompt": {
-    "defaultMessage": "Работай как тестировщик Roblox. Воспроизведи сценарий, отдели подтверждённые результаты от непроверенных и укажи шаги воспроизведения дефектов."
-  },
   "rindert.startFailed": {
-    "defaultMessage": "Не удалось запустить сессию агента"
+    "defaultMessage": "Не удалось запустить сессию проекта"
   },
   "rindert.task": {
-    "defaultMessage": "Агент: {role}"
+    "defaultMessage": "Задача проекта"
   },
   "scheduleDetailView.actions": {
     "defaultMessage": "Действия"

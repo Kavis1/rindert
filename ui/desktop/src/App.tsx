@@ -134,6 +134,7 @@ export const PairRouteWrapper = ({
       (async () => {
         try {
           const newSession = await createSession(getInitialWorkingDir(), {
+            coordinateProjectTask: !recipeDeeplinkFromConfig && !recipeIdFromConfig,
             recipeDeeplink: recipeDeeplinkFromConfig,
             recipeId: recipeIdFromConfig,
             scheduledJobId,

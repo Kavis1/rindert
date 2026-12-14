@@ -24,11 +24,7 @@ import type { LiveVoiceAvailabilityResponse_unstable } from '@aaif/goose-acp-cli
 import { subscribeToAcpRecovery } from '../acp/acpConnection';
 import type { LiveVoiceController } from '../liveVoice/useLiveVoice';
 
-import ProjectWorkspace, {
-  workspaceMessages,
-  workspaceRoles,
-  type WorkspaceRole,
-} from './ProjectWorkspace';
+import ProjectWorkspace, { workspaceMessages } from './ProjectWorkspace';
 
 export default function Hub({
   setView,
@@ -48,7 +44,6 @@ export default function Hub({
   const initialWorkingDir =
     (state as { workingDir?: string } | null)?.workingDir ??
     (isRemote ? undefined : projectDirRef.current);
-  const [role, setRole] = useState<WorkspaceRole>('gameplay');
   const { extensionsList } = useConfig();
   const [workingDir, setWorkingDir] = useState(initialWorkingDir ?? getInitialWorkingDir());
   const userSelectedWorkingDirRef = useRef(false);
@@ -131,8 +126,7 @@ export default function Hub({
     setIsCreatingSession(true);
 
     try {
-      // A draft exists only once the user has opened the picker, so its absence is
-      // "not specified" while an empty draft is "start with no extensions".
+      // Keep the extension selection separate from the coordinator's built-in delegation tool.
       const sessionOptions = nextChatExtensionDraft
         ? {
             extensionConfigs: selectNextChatExtensions(extensionsList, nextChatExtensionDraft),
@@ -144,7 +138,7 @@ export default function Hub({
       const dir = userSelectedWorkingDirRef.current
         ? workingDir
         : await getEffectiveWorkingDir(initialWorkingDir);
-      const session = await createSession(dir, sessionOptions);
+      const session = await createSession(dir, { ...sessionOptions, coordinateProjectTask: true });
       setNextChatExtensionDraft(null);
       return session;
     } catch (error) {
@@ -158,15 +152,10 @@ export default function Hub({
     }
   };
 
-  const handleSubmit = async (input: UserInput) => {
-    const { msg: userMessage, images } = input;
+  const handleSubmit = async (initialMessage: UserInput) => {
+    const { msg: userMessage, images } = initialMessage;
     if (!(images.length > 0 || userMessage.trim())) return;
 
-    const roleInstructions = intl.formatMessage(workspaceRoles[role].prompt);
-    const initialMessage = {
-      msg: [roleInstructions, userMessage].filter(Boolean).join('\n\n'),
-      images,
-    };
     const draftAtSubmit = draftRef.current;
     const session = await createHubSession();
     if (!session) return;
@@ -217,10 +206,8 @@ export default function Hub({
     <ProjectWorkspace
       workingDir={workingDir}
       isRemote={isRemote}
-      role={role}
       busy={isCreatingSession}
       onWorkingDirChange={handleWorkingDirChange}
-      onRoleChange={setRole}
       onHistory={() => setView('sessions')}
     >
       <ChatInputCard>

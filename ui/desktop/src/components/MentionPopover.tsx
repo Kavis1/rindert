@@ -10,7 +10,7 @@ import {
 import { ItemIcon } from './ItemIcon';
 import { getInitialWorkingDir } from '../utils/workingDir';
 import { defineMessages, useIntl } from '../i18n';
-import { listAgentMentionItems, listSlashCommandItems } from '../acp/autocomplete';
+import { listSlashCommandItems } from '../acp/autocomplete';
 
 const i18n = defineMessages({
   scanningFiles: {
@@ -35,7 +35,7 @@ const i18n = defineMessages({
   },
 });
 
-type CommandItemType = 'Builtin' | 'Recipe' | 'Skill' | 'Agent';
+type CommandItemType = 'Builtin' | 'Recipe' | 'Skill';
 type DisplayItemType = CommandItemType | 'Directory' | 'File';
 
 const MAX_SCAN_OPERATIONS = 100;
@@ -60,7 +60,6 @@ const reserveScanResult = (budget: DirectoryScanBudget): boolean => {
 };
 
 const typeOrder: Record<DisplayItemType, number> = {
-  Agent: 0,
   Directory: 1,
   File: 2,
   Builtin: 3,
@@ -73,7 +72,6 @@ export interface DisplayItem {
   extra: string;
   itemType: DisplayItemType;
   relativePath: string;
-  insertText?: string;
 }
 
 export interface DisplayItemWithMatch extends DisplayItem {
@@ -92,7 +90,6 @@ interface MentionPopoverProps {
   selectedIndex: number;
   onSelectedIndexChange: (index: number) => void;
   workingDir?: string;
-  sessionId?: string | null;
 }
 
 // Enhanced fuzzy matching algorithm
@@ -174,7 +171,6 @@ const MentionPopover = forwardRef<
       selectedIndex,
       onSelectedIndexChange,
       workingDir,
-      sessionId,
     },
     ref
   ) => {
@@ -470,9 +466,7 @@ const MentionPopover = forwardRef<
           );
 
           let finalScore = bestMatch.score;
-          if (finalScore > 0 && file.itemType === 'Agent') {
-            finalScore += 100;
-          } else if (finalScore > 0 && currentWorkingDir) {
+          if (finalScore > 0 && currentWorkingDir) {
             const depth = file.extra.replace(currentWorkingDir, '').split('/').length - 1;
             finalScore += depth <= 1 ? 50 : depth <= 2 ? 30 : depth <= 3 ? 15 : 0;
           }
@@ -495,12 +489,6 @@ const MentionPopover = forwardRef<
     }, [items, query, currentWorkingDir]);
 
     const getSelectionText = (item: DisplayItem): string => {
-      if (item.insertText) {
-        return item.insertText;
-      }
-      if (item.itemType === 'Agent') {
-        return '@' + item.name + ' ';
-      }
       if (['Builtin', 'Recipe', 'Skill'].includes(item.itemType)) {
         return '/' + item.name;
       }
@@ -534,17 +522,16 @@ const MentionPopover = forwardRef<
             if (cancelled) return;
             setItems(commandItems);
           } else {
-            // Fetch agents from server and scan files in parallel
-            const [agentItems, scannedFiles] = await Promise.all([
-              listAgentMentionItems(currentWorkingDir, sessionId ?? undefined).catch(() => []),
-              scanDirectoryFromRoot(currentWorkingDir || getDefaultStartPath(), {
+            const scannedFiles = await scanDirectoryFromRoot(
+              currentWorkingDir || getDefaultStartPath(),
+              {
                 remainingOperations: MAX_SCAN_OPERATIONS,
                 remainingResults: MAX_SCAN_RESULTS,
                 isCancelled: () => cancelled,
-              }),
-            ]);
+              }
+            );
             if (cancelled) return;
-            setItems([...agentItems, ...scannedFiles]);
+            setItems(scannedFiles);
           }
         } catch (error) {
           if (!cancelled) {
@@ -565,7 +552,7 @@ const MentionPopover = forwardRef<
       return () => {
         cancelled = true;
       };
-    }, [isOpen, isSlashCommand, scanDirectoryFromRoot, currentWorkingDir, sessionId]);
+    }, [isOpen, isSlashCommand, scanDirectoryFromRoot, currentWorkingDir]);
 
     useEffect(() => {
       const handleClickOutside = (event: MouseEvent) => {
@@ -638,7 +625,7 @@ const MentionPopover = forwardRef<
               >
                 {displayItems.map((item, index) => (
                   <div
-                    key={`${item.itemType}-${item.relativePath}-${item.extra}-${item.insertText ?? ''}`}
+                    key={`${item.itemType}-${item.relativePath}-${item.extra}`}
                     onClick={() => handleItemClick(index)}
                     data-selected={index === selectedIndex}
                     className={`flex items-center gap-3 p-2 rounded-md cursor-pointer transition-colors ${

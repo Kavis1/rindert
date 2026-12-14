@@ -4,7 +4,6 @@ import { IntlTestWrapper } from '../i18n/test-utils';
 import MentionPopover from './MentionPopover';
 
 vi.mock('../acp/autocomplete', () => ({
-  listAgentMentionItems: vi.fn().mockResolvedValue([]),
   listSlashCommandItems: vi.fn().mockResolvedValue([]),
 }));
 

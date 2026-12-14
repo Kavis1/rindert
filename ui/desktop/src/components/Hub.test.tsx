@@ -5,7 +5,6 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router';
 import Hub from './Hub';
-import { workspaceRoles } from './ProjectWorkspace';
 import { IntlTestWrapper } from '../i18n/test-utils';
 import { createSession } from '../sessions';
 import { UserInput } from '../types/message';
@@ -115,7 +114,9 @@ describe('Hub', () => {
     vi.clearAllMocks();
     Object.assign(window.electron, {
       listFiles: vi.fn().mockResolvedValue(['default.project.json']),
-      directoryChooser: vi.fn().mockResolvedValue({ canceled: false, filePaths: ['/projects/forest'] }),
+      directoryChooser: vi
+        .fn()
+        .mockResolvedValue({ canceled: false, filePaths: ['/projects/forest'] }),
     });
     liveVoice.activeSessionId = null;
     liveVoice.liveVoiceSessionId = null;
@@ -138,11 +139,12 @@ describe('Hub', () => {
       await submit();
       expect(createSession).toHaveBeenCalledWith(selectedDir ?? '/projects/website', {
         allExtensions: [],
+        coordinateProjectTask: true,
       });
     }
   );
 
-  it('opens the project folder and submits a task with the selected role', async () => {
+  it('submits the original task to the project coordinator', async () => {
     const setView = vi.fn();
     vi.mocked(createSession).mockResolvedValue({ id: 'session-1' } as Session);
     renderHub({ current: '' }, setView);
@@ -151,18 +153,16 @@ describe('Hub', () => {
     await waitFor(() => expect(captured.chatInput?.workingDir).toBe('/projects/forest'));
     expect(await screen.findByText('default.project.json')).toBeTruthy();
 
-    fireEvent.click(screen.getByRole('button', { name: /^World builder/ }));
+    expect(screen.queryByRole('button', { name: /^World builder/ })).toBeNull();
     await submit();
 
-    expect(createSession).toHaveBeenCalledWith('/projects/forest', { allExtensions: [] });
+    expect(createSession).toHaveBeenCalledWith('/projects/forest', {
+      allExtensions: [],
+      coordinateProjectTask: true,
+    });
     expect(setView).toHaveBeenCalledWith(
       'pair',
-      expect.objectContaining({
-        initialMessage: {
-          msg: workspaceRoles.builder.prompt.defaultMessage + '\n\n' + DRAFT,
-          images: [],
-        },
-      })
+      expect.objectContaining({ initialMessage: { msg: DRAFT, images: [] } })
     );
   });
 
@@ -213,7 +213,10 @@ describe('Hub', () => {
     });
     await submit();
 
-    expect(createSession).toHaveBeenCalledWith('/tmp/goose', { extensionConfigs: [] });
+    expect(createSession).toHaveBeenCalledWith('/tmp/goose', {
+      extensionConfigs: [],
+      coordinateProjectTask: true,
+    });
   });
 
   it('leaves the set unspecified when the picker was never touched', async () => {
@@ -222,7 +225,10 @@ describe('Hub', () => {
 
     await submit();
 
-    expect(createSession).toHaveBeenCalledWith('/tmp/goose', { allExtensions: [] });
+    expect(createSession).toHaveBeenCalledWith('/tmp/goose', {
+      allExtensions: [],
+      coordinateProjectTask: true,
+    });
   });
 
   it('hands the draft to the input', () => {

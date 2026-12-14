@@ -1,4 +1,4 @@
-import type { AgentMention, AvailableCommand } from '@aaif/goose-acp-client';
+import type { AvailableCommand } from '@aaif/goose-acp-client';
 import type { DisplayItem } from '../components/MentionPopover';
 import { getAcpClient } from './acpConnection';
 
@@ -43,34 +43,10 @@ export function availableCommandToDisplayItem(
   };
 }
 
-export function agentMentionToDisplayItem(agent: AgentMention): AutocompleteDisplayItem {
-  const mention = agent.mention.trim() || `@${agent.name}`;
-
-  return {
-    name: agent.name,
-    extra: agent.description,
-    itemType: 'Agent',
-    relativePath: agent.name,
-    insertText: mention.endsWith(' ') ? mention : `${mention} `,
-  };
-}
-
 export async function listSlashCommandItems(cwd: string): Promise<AutocompleteDisplayItem[]> {
   const client = await getAcpClient();
   const response = await client.goose.slashCommandsList_unstable(cwdParam(cwd));
   return response.availableCommands
     .map(availableCommandToDisplayItem)
     .filter((item): item is AutocompleteDisplayItem => item !== null);
-}
-
-export async function listAgentMentionItems(
-  cwd: string,
-  sessionId?: string
-): Promise<AutocompleteDisplayItem[]> {
-  const client = await getAcpClient();
-  const response = await client.goose.agentMentionsList_unstable({
-    ...cwdParam(cwd),
-    ...(sessionId ? { sessionId } : {}),
-  });
-  return response.agents.map(agentMentionToDisplayItem);
 }

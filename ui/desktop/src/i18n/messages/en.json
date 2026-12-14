@@ -3332,9 +3332,6 @@
   "responseStyle.detailedLabel": {
     "defaultMessage": "Detailed"
   },
-  "rindert.agents": {
-    "defaultMessage": "Agents"
-  },
   "rindert.history": {
     "defaultMessage": "Session history"
   },
@@ -3359,74 +3356,11 @@
   "rindert.projectRemote": {
     "defaultMessage": "Files are stored on the remote backend."
   },
-  "rindert.role.animator": {
-    "defaultMessage": "Animator"
-  },
-  "rindert.role.animator.hint": {
-    "defaultMessage": "Rigs, animation clips and effects"
-  },
-  "rindert.role.animator.prompt": {
-    "defaultMessage": "Work as the Roblox animator. Define rig, loop timing, trajectory and effects as applicable. Report how the result was previewed and verified."
-  },
-  "rindert.role.builder": {
-    "defaultMessage": "World builder"
-  },
-  "rindert.role.builder.hint": {
-    "defaultMessage": "Maps, routes and object placement"
-  },
-  "rindert.role.builder.prompt": {
-    "defaultMessage": "Work as the Roblox world builder. Plan map layout, routes and object placement. Check scale, clearance and traversability. State which checks require Roblox Studio if it is unavailable."
-  },
-  "rindert.role.economy": {
-    "defaultMessage": "Economy designer"
-  },
-  "rindert.role.economy.hint": {
-    "defaultMessage": "Progression, prices and monetization"
-  },
-  "rindert.role.economy.prompt": {
-    "defaultMessage": "Work as the Roblox economy designer. Review rewards, progression and pricing. Use test configuration for purchase validation and do not publish or change live products."
-  },
-  "rindert.role.gameplay": {
-    "defaultMessage": "Gameplay programmer"
-  },
-  "rindert.role.gameplay.hint": {
-    "defaultMessage": "Luau and game mechanics"
-  },
-  "rindert.role.gameplay.prompt": {
-    "defaultMessage": "Work as the Roblox gameplay programmer. Implement and verify the requested Luau mechanics. Keep authoritative game state on the server."
-  },
-  "rindert.role.interface": {
-    "defaultMessage": "UI designer"
-  },
-  "rindert.role.interface.hint": {
-    "defaultMessage": "Screens, controls and interaction states"
-  },
-  "rindert.role.interface.prompt": {
-    "defaultMessage": "Work as the Roblox UI designer. Use localized strings and account for keyboard, gamepad and touch input and responsive layouts."
-  },
-  "rindert.role.modeller": {
-    "defaultMessage": "3D modeller"
-  },
-  "rindert.role.modeller.hint": {
-    "defaultMessage": "Meshes, materials and import preparation"
-  },
-  "rindert.role.modeller.prompt": {
-    "defaultMessage": "Work as the Roblox 3D modeller. Account for scale, pivot, materials and collision geometry. Use available tools and report any export or import that could not be verified."
-  },
-  "rindert.role.tester": {
-    "defaultMessage": "Tester"
-  },
-  "rindert.role.tester.hint": {
-    "defaultMessage": "Playtests and reproducible bug reports"
-  },
-  "rindert.role.tester.prompt": {
-    "defaultMessage": "Work as the Roblox tester. Reproduce the requested scenario, distinguish verified results from untested behavior and provide reproduction steps for defects."
-  },
   "rindert.startFailed": {
-    "defaultMessage": "Could not start the agent session"
+    "defaultMessage": "Could not start the project session"
   },
   "rindert.task": {
-    "defaultMessage": "Task for {role}"
+    "defaultMessage": "Project task"
   },
   "scheduleDetailView.actions": {
     "defaultMessage": "Actions"
