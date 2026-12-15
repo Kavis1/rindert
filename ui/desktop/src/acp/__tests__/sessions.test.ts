@@ -85,6 +85,45 @@ describe('ACP sessions', () => {
     });
   });
 
+  it.each([false, true])(
+    'loads a chat with the current map endpoint when available (bridge fails: %s)',
+    async (bridgeFails) => {
+      const client = newSessionClient();
+      Object.assign(client.goose, {
+        sessionExtensionsList_unstable: vi.fn().mockResolvedValue({
+          extensions: [
+            {
+              extensionKey: 'rindert_map',
+              extension: {
+                type: 'mcp',
+                server: { type: 'http', name: 'rindert_map', url: 'http://127.0.0.1:3340/map/old' },
+              },
+            },
+          ],
+        }),
+      });
+      const endpoint = 'http://127.0.0.1:3341/map/current';
+      const getProjectMapEndpoint = bridgeFails
+        ? vi.fn().mockRejectedValue(new Error('Bridge is unavailable'))
+        : vi.fn().mockResolvedValue(endpoint);
+      const previous = window.electron.getProjectMapEndpoint;
+      window.electron.getProjectMapEndpoint = getProjectMapEndpoint;
+      try {
+        await acpLoadSession('session-1');
+        expect(getProjectMapEndpoint).toHaveBeenCalledWith('/tmp');
+        expect(client.connection.agent.request).toHaveBeenCalledWith(methods.agent.session.load, {
+          sessionId: 'session-1',
+          cwd: '/tmp',
+          mcpServers: bridgeFails
+            ? []
+            : [{ type: 'http', name: 'rindert_map', url: endpoint, headers: [] }],
+        });
+      } finally {
+        window.electron.getProjectMapEndpoint = previous;
+      }
+    }
+  );
+
   it('returns session info refreshed after loading the ACP session', async () => {
     const loadedSessionInfo = sessionInfo({
       _meta: {

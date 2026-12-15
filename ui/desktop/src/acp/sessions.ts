@@ -1,7 +1,9 @@
+import { resolveRestoredProjectMapServer } from './projectMapTools';
 import {
   methods,
   type ForkSessionRequest,
   type ListSessionsRequest,
+  type LoadSessionRequest,
   type LoadSessionResponse,
   type NewSessionRequest,
   type SessionInfo,
@@ -208,11 +210,10 @@ async function loadAcpSession(sessionId: string): Promise<AcpLoadSessionResult> 
   const client = await getAcpClient();
   const initialSessionInfoResponse = await client.goose.sessionInfo_unstable({ sessionId });
   const initialSessionInfo = initialSessionInfoResponse.session;
-  const response = await client.connection.agent.request(methods.agent.session.load, {
-    sessionId,
-    cwd: initialSessionInfo.cwd,
-    mcpServers: [],
-  });
+  // A restored chat may still reference the loopback address of a previous Rindert process.
+  const mcpServers = await resolveRestoredProjectMapServer(sessionId, initialSessionInfo.cwd);
+  const request: LoadSessionRequest = { sessionId, cwd: initialSessionInfo.cwd, mcpServers };
+  const response = await client.connection.agent.request(methods.agent.session.load, request);
   // Loading can populate missing provider/model metadata.
   const sessionInfoResponse = await client.goose.sessionInfo_unstable({ sessionId });
 
