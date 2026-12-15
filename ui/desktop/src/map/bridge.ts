@@ -3,6 +3,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
+import { creatorStoreSearchSchema, searchCreatorStore } from './creatorStore';
 import { mapEditSchema, mapPartSchema } from './schema';
 import { canonicalMapProject, ProjectMapStore } from './store';
 import { z } from 'zod';
@@ -72,6 +73,18 @@ export class MapMcpBridge {
           inputSchema: {},
         },
         async () => reply(await this.store.read(project))
+      );
+      mcp.registerTool(
+        'search_roblox_models',
+        {
+          description:
+            'Search Roblox Creator Store live for free models. Returns original asset IDs, revision and creator metadata. Accepts the previous nextPageToken to continue the search.',
+          inputSchema: creatorStoreSearchSchema.shape,
+        },
+        async (input) => {
+          const result = await searchCreatorStore(input);
+          return reply(result, result.status !== 'ok');
+        }
       );
       mcp.registerTool(
         'put_map_part',
