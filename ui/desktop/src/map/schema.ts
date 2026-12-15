@@ -33,18 +33,17 @@ export const mapEditSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('remove'), revision, id }).strict(),
 ]);
 
-export const conflictSchema = z.object({ partId: id, otherId: z.string().min(1) });
 export type MapPart = z.infer<typeof mapPartSchema>;
 export type MapScene = z.infer<typeof mapSceneSchema>;
 export type MapEdit = z.infer<typeof mapEditSchema>;
-export type MapConflict = z.infer<typeof conflictSchema>;
+export type MapConflict = { partId: string; otherId: string };
 export type MapEditResult =
   | { status: 'saved'; revision: number }
   | { status: 'conflict'; revision: number; conflicts: MapConflict[] }
   | { status: 'stale'; revision: number }
   | { status: 'missing'; revision: number }
   | { status: 'invalid'; revision: number }
-  | { status: 'studio_unavailable'; revision: number };
+  | { status: 'validation_unavailable'; revision: number };
 
 export interface MapState {
   scene: MapScene;

@@ -1,13 +1,12 @@
+import { findMapConflicts } from './collision';
 import { randomUUID } from 'node:crypto';
 import { lstat, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import {
   mapEditSchema,
   mapSceneSchema,
-  type MapConflict,
   type MapEdit,
   type MapEditResult,
-  type MapPart,
   type MapScene,
   type MapState,
 } from './schema';
@@ -47,8 +46,6 @@ export class ProjectMapStore {
   private queue: Promise<unknown> = Promise.resolve();
   private readonly feedback = new Map<string, MapEditResult>();
 
-  constructor(private readonly validate: (parts: MapPart[]) => Promise<MapConflict[]>) {}
-
   async read(directory: string): Promise<MapState> {
     const project = await canonicalMapProject(directory);
     const scene = await loadScene(project);
@@ -58,7 +55,7 @@ export class ProjectMapStore {
 
   edit(directory: string, input: MapEdit): Promise<MapEditResult> {
     const request = mapEditSchema.parse(input);
-    // Studio validates against one edit session. Do not mix temporary collision probes.
+    // Serialize edits so concurrent requests cannot both commit the same revision.
     const job = this.queue.then(async () => {
       const project = await canonicalMapProject(directory);
       const result = await this.apply(project, request);
@@ -89,8 +86,8 @@ export class ProjectMapStore {
     const next = mapSceneSchema.safeParse({ ...scene, parts, revision: revision + 1 });
     if (!next.success) return { status: 'invalid', revision };
     if (request.action === 'put') {
-      const conflicts = await this.validate(parts).catch(() => null);
-      if (!conflicts) return { status: 'studio_unavailable', revision };
+      const conflicts = await findMapConflicts(request.part, scene.parts).catch(() => null);
+      if (!conflicts) return { status: 'validation_unavailable', revision };
       if (conflicts.length) return { status: 'conflict', revision, conflicts };
     }
     const current = await loadScene(project);

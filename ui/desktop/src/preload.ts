@@ -128,6 +128,7 @@ type ElectronAPI = {
   ensureDirectory: (dirPath: string) => Promise<boolean>;
   readProjectMap: (directory: string) => Promise<MapState>;
   editProjectMap: (directory: string, request: MapEdit) => Promise<MapEditResult>;
+  getRobloxStudioCommand: () => Promise<string>;
   getProjectMapEndpoint: (directory: string) => Promise<string>;
   listFiles: (dirPath: string, extension?: string) => Promise<string[]>;
   getAllowedExtensions: () => Promise<string[] | null>;
@@ -225,6 +226,7 @@ const electronAPI: ElectronAPI = {
   writeFile: (filePath: string, content: string) =>
     ipcRenderer.invoke('write-file', filePath, content),
   ensureDirectory: (dirPath: string) => ipcRenderer.invoke('ensure-directory', dirPath),
+  getRobloxStudioCommand: () => ipcRenderer.invoke('rindert-studio:command'),
   readProjectMap: (directory) => ipcRenderer.invoke('rindert-map:read', directory),
   editProjectMap: (directory, request) => ipcRenderer.invoke('rindert-map:edit', directory, request),
   getProjectMapEndpoint: (directory) => ipcRenderer.invoke('rindert-map:endpoint', directory),

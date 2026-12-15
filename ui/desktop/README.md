@@ -21,14 +21,10 @@ Open a local project folder. The 3D map panel is available on the workspace and
 alongside its active chat. New project sessions expose the project-scoped
 `read_map`, `put_map_part`, and `remove_map_part` MCP tools to the model.
 
-For placement validation, open the target place in one Roblox Studio window in
-edit mode. Enable **Assistant → Manage MCP Servers → Enable Studio as MCP server**.
-Rindert detects the official Studio MCP executable. The validator uses temporary
-parts to check the candidate against the map and queryable Studio workspace
-parts. Successful edits are saved in `rindert.map.json` in the project folder.
-A conflict or missing Studio connection leaves the saved placement unchanged.
-The map supports blocks, balls and cylinders. Studio validation does not save or
-publish the open place.
+Rindert checks placement locally with Rapier 3D and saves accepted edits in
+`rindert.map.json`. The collision check covers blocks, balls and cylinders in the
+Rindert map. To use Roblox Studio separately, enable its MCP server in Assistant
+settings and select **Extensions → Add Roblox Studio** in Rindert.
 
 The local engine uses the Rindert desktop profile's `engine` directory. For a
 separate test profile, set `RINDERT_DATA_DIR` to an absolute directory path.

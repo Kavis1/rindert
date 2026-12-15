@@ -1154,6 +1154,15 @@
   "extensionsSection.updateExtension": {
     "defaultMessage": "Обновить расширение"
   },
+  "extensionsView.addStudio": {
+    "defaultMessage": "Добавить Roblox Studio"
+  },
+  "extensionsView.studioDescription": {
+    "defaultMessage": "Подключение к открытому проекту Roblox Studio через MCP."
+  },
+  "extensionsView.studioMissing": {
+    "defaultMessage": "Не удалось найти StudioMCP. Установите или обновите Roblox Studio и включите MCP-сервер в настройках Assistant."
+  },
   "extensionsView.addCustomExtension": {
     "defaultMessage": "Добавить пользовательское расширение"
   },
@@ -3252,7 +3261,7 @@
     "defaultMessage": "Цвет"
   },
   "rindert.map.conflict": {
-    "defaultMessage": "Roblox Studio обнаружила пересечения."
+    "defaultMessage": "Объекты на карте пересекаются."
   },
   "rindert.map.cylinder": {
     "defaultMessage": "Цилиндр"
@@ -3282,7 +3291,7 @@
     "defaultMessage": "Объекты карты"
   },
   "rindert.map.pending": {
-    "defaultMessage": "Roblox Studio проверяет размещение…"
+    "defaultMessage": "Проверка размещения…"
   },
   "rindert.map.position": {
     "defaultMessage": "Положение (студы)"
@@ -3314,8 +3323,8 @@
   "rindert.map.stale": {
     "defaultMessage": "Карта изменилась. Выберите объект ещё раз, чтобы отредактировать актуальную версию."
   },
-  "rindert.map.studioUnavailable": {
-    "defaultMessage": "Откройте нужную карту в одном окне Roblox Studio в режиме редактирования и включите MCP-сервер в настройках Assistant."
+  "rindert.map.validationUnavailable": {
+    "defaultMessage": "Не удалось проверить пересечения. Попробуйте ещё раз."
   },
   "rindert.map.title": {
     "defaultMessage": "3D-карта"

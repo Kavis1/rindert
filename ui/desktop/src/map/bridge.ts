@@ -68,7 +68,7 @@ export class MapMcpBridge {
         'read_map',
         {
           description:
-            'Read the current Rindert map, its revision, and the most recent Studio validation result.',
+            'Read the current Rindert map, its revision, and the most recent local collision check.',
           inputSchema: {},
         },
         async () => reply(await this.store.read(project))
@@ -77,7 +77,7 @@ export class MapMcpBridge {
         'put_map_part',
         {
           description:
-            'Place or replace a primitive by ID. Use the current map revision, studs for position and size, degrees for rotation. Studio checks the candidate. A collision returns the requested part ID and the overlapping object ID or Studio path.',
+            'Place or replace a primitive by ID. Use the current map revision, studs for position and size, degrees for rotation. Rindert checks the candidate against the local map. A collision returns the requested part ID and the overlapping part ID.',
           inputSchema: { revision: z.number().int().nonnegative(), part: mapPartSchema },
         },
         async ({ revision, part }) => {

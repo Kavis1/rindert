@@ -1214,6 +1214,9 @@
   "extensionsView.addExtension": {
     "defaultMessage": "Add Extension"
   },
+  "extensionsView.addStudio": {
+    "defaultMessage": "Add Roblox Studio"
+  },
   "extensionsView.browseExtensions": {
     "defaultMessage": "Browse extensions"
   },
@@ -1228,6 +1231,12 @@
   },
   "extensionsView.searchPlaceholder": {
     "defaultMessage": "Search extensions..."
+  },
+  "extensionsView.studioDescription": {
+    "defaultMessage": "Connect to an open Roblox Studio project through MCP."
+  },
+  "extensionsView.studioMissing": {
+    "defaultMessage": "Could not find StudioMCP. Install or update Roblox Studio and enable its MCP server in Assistant settings."
   },
   "externalBackendSection.certFingerprint": {
     "defaultMessage": "Certificate Fingerprint (optional)"
@@ -3357,7 +3366,7 @@
     "defaultMessage": "Color"
   },
   "rindert.map.conflict": {
-    "defaultMessage": "Roblox Studio found overlaps."
+    "defaultMessage": "Objects on the map overlap."
   },
   "rindert.map.cylinder": {
     "defaultMessage": "Cylinder"
@@ -3387,7 +3396,7 @@
     "defaultMessage": "Map parts"
   },
   "rindert.map.pending": {
-    "defaultMessage": "Checking placement in Roblox Studio…"
+    "defaultMessage": "Checking placement…"
   },
   "rindert.map.position": {
     "defaultMessage": "Position (studs)"
@@ -3419,11 +3428,11 @@
   "rindert.map.stale": {
     "defaultMessage": "The map changed. Select the part again to edit the latest version."
   },
-  "rindert.map.studioUnavailable": {
-    "defaultMessage": "Open the target place in a single Roblox Studio window in edit mode and enable its MCP server in Assistant settings."
-  },
   "rindert.map.title": {
     "defaultMessage": "3D map"
+  },
+  "rindert.map.validationUnavailable": {
+    "defaultMessage": "Could not check collisions. Try again."
   },
   "rindert.map.writeError": {
     "defaultMessage": "The map could not be saved."

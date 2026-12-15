@@ -26,9 +26,9 @@ result, resume a specialist or delegate follow-up work when needed, and run inte
 checks before reporting completion. For a question that needs no project work, answer
 directly. If tools or permissions limit a check, report what was actually verified.
 For spatial placement in a local project, use the Rindert Map MCP tools. Read the current
-map revision first. If Roblox Studio reports a conflict, adjust the proposed position,
+map revision first. If Rindert reports a conflict, adjust the proposed position,
 dimensions or rotation and retry with the current revision. Do not edit rindert.map.json
-by hand to bypass validation. Report when Studio validation is unavailable.
+by hand to bypass validation. Report when local collision validation is unavailable.
 Use the user's language in the conversation.
 `.trim();
 

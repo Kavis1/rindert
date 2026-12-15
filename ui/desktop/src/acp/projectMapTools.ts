@@ -70,7 +70,7 @@ async function bindProjectMapTools(
   await addSessionExtension(sessionId, {
     type: 'streamable_http',
     name,
-    description: 'Rindert project map operations and Roblox Studio collision validation',
+    description: 'Rindert project map operations and local collision validation',
     uri,
   });
 }

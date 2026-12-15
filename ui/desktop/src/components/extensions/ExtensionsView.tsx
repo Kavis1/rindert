@@ -38,6 +38,19 @@ const i18n = defineMessages({
     id: 'extensionsView.addCustomExtension',
     defaultMessage: 'Add custom extension',
   },
+  addStudio: {
+    id: 'extensionsView.addStudio',
+    defaultMessage: 'Add Roblox Studio',
+  },
+  studioDescription: {
+    id: 'extensionsView.studioDescription',
+    defaultMessage: 'Connect to an open Roblox Studio project through MCP.',
+  },
+  studioMissing: {
+    id: 'extensionsView.studioMissing',
+    defaultMessage:
+      'Could not find StudioMCP. Install or update Roblox Studio and enable its MCP server in Assistant settings.',
+  },
   browseExtensions: {
     id: 'extensionsView.browseExtensions',
     defaultMessage: 'Browse extensions',
@@ -66,6 +79,9 @@ export default function ExtensionsView({
 }) {
   const intl = useIntl();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [addFormData, setAddFormData] = useState(getDefaultFormData);
+  const [studioError, setStudioError] = useState(false);
+  const [checkingStudio, setCheckingStudio] = useState(false);
   const [refreshKey, setRefreshKey] = useState(0);
   const [searchTerm, setSearchTerm] = useState('');
   const { addExtension } = useConfig();
@@ -100,6 +116,25 @@ export default function ExtensionsView({
       scrollToExtension(viewOptions.deepLinkConfig?.name);
     }
   }, [viewOptions.deepLinkConfig?.name, refreshKey]);
+
+  const openStudioExtension = async () => {
+    setStudioError(false);
+    setCheckingStudio(true);
+    try {
+      const command = await window.electron.getRobloxStudioCommand();
+      setAddFormData({
+        ...getDefaultFormData(),
+        name: 'Roblox Studio',
+        description: intl.formatMessage(i18n.studioDescription),
+        cmd: '"' + command + '"',
+      });
+      setIsAddModalOpen(true);
+    } catch {
+      setStudioError(true);
+    } finally {
+      setCheckingStudio(false);
+    }
+  };
 
   const handleModalClose = () => {
     setIsAddModalOpen(false);
@@ -143,15 +178,23 @@ export default function ExtensionsView({
             </p>
 
             {/* Action Buttons */}
-            <div className="flex gap-4 mb-8">
+            <div className="flex flex-wrap gap-4 mb-8">
               <Button
                 className="flex items-center gap-2 justify-center"
                 variant="default"
-                onClick={() => setIsAddModalOpen(true)}
+                onClick={() => {
+                  setAddFormData(getDefaultFormData());
+                  setIsAddModalOpen(true);
+                }}
               >
                 <Plus className="h-4 w-4" />
                 {intl.formatMessage(i18n.addCustomExtension)}
               </Button>
+              {window.appConfig?.get('GOOSE_EXTERNAL_BACKEND') !== true && (
+                <Button variant="secondary" disabled={checkingStudio} onClick={openStudioExtension}>
+                  {intl.formatMessage(i18n.addStudio)}
+                </Button>
+              )}
               <Button
                 className="flex items-center gap-2 justify-center"
                 variant="secondary"
@@ -161,6 +204,11 @@ export default function ExtensionsView({
                 {intl.formatMessage(i18n.browseExtensions)}
               </Button>
             </div>
+            {studioError && (
+              <p role="alert" className="text-sm text-text-secondary">
+                {intl.formatMessage(i18n.studioMissing)}
+              </p>
+            )}
           </div>
         </div>
 
@@ -190,7 +238,7 @@ export default function ExtensionsView({
       {isAddModalOpen && (
         <ExtensionModal
           title={intl.formatMessage(i18n.addCustomExtension)}
-          initialData={getDefaultFormData()}
+          initialData={addFormData}
           onClose={handleModalClose}
           onSubmit={handleAddExtension}
           submitLabel={intl.formatMessage(i18n.addExtension)}

@@ -3,11 +3,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MapMcpBridge } from './bridge';
-import type { MapConflict, MapPart } from './schema';
+import { findMapConflicts } from './collision';
+import type { MapPart } from './schema';
 import { ProjectMapStore } from './store';
-import { validateStudioParts } from './studio';
 
 const block: MapPart = {
   id: 'floor',
@@ -27,13 +27,10 @@ afterEach(async () => {
 });
 
 describe('Rindert map mutations', () => {
-  it('returns a Studio conflict over MCP and saves only the corrected revision', async () => {
-    const conflict = { partId: block.id, otherId: 'Workspace.ExistingWall' };
-    const validate = vi
-      .fn<(parts: MapPart[]) => Promise<MapConflict[]>>()
-      .mockResolvedValueOnce([conflict])
-      .mockResolvedValueOnce([]);
-    const store = new ProjectMapStore(validate);
+  it('returns a local collision over MCP and saves only the corrected revision', async () => {
+    const candidate: MapPart = { ...block, id: 'wall', position: [1, 2, 0] };
+    const conflict = { partId: candidate.id, otherId: block.id };
+    const store = new ProjectMapStore();
     const bridge = new MapMcpBridge(store);
     const client = new Client({ name: 'map-test', version: '1' });
     try {
@@ -42,68 +39,47 @@ describe('Rindert map mutations', () => {
       );
       const placement = ({ revision, part }: { revision: number; part: MapPart }) =>
         client.callTool({ name: 'put_map_part', arguments: { revision, part } });
-      const rejected = await placement({ revision: 0, part: block });
+      expect(await placement({ revision: 0, part: block })).toMatchObject({ isError: false });
+      const rejected = await placement({ revision: 1, part: candidate });
       expect(rejected).toMatchObject({
         isError: true,
         content: [
-          { text: JSON.stringify({ status: 'conflict', revision: 0, conflicts: [conflict] }) },
+          { text: JSON.stringify({ status: 'conflict', revision: 1, conflicts: [conflict] }) },
         ],
       });
-      expect((await store.read(directory)).scene.parts).toEqual([]);
+      expect((await store.read(directory)).scene.parts).toEqual([block]);
 
-      const corrected: MapPart = { ...block, position: [12, 2, 0] };
-      const accepted = await placement({ revision: 0, part: corrected });
+      const corrected: MapPart = { ...candidate, position: [12, 2, 0] };
+      const accepted = await placement({ revision: 1, part: corrected });
       expect(accepted).toMatchObject({ isError: false });
-      expect((await new ProjectMapStore(validate).read(directory)).scene).toEqual({
+      expect((await new ProjectMapStore().read(directory)).scene).toEqual({
         version: 1,
-        revision: 1,
-        parts: [corrected],
+        revision: 2,
+        parts: [block, corrected],
       });
 
       const stale = await placement({ revision: 0, part: block });
       expect(stale).toMatchObject({
         isError: true,
-        content: [{ text: JSON.stringify({ status: 'stale', revision: 1 }) }],
+        content: [{ text: JSON.stringify({ status: 'stale', revision: 2 }) }],
       });
-      expect(validate).toHaveBeenCalledTimes(2);
     } finally {
       await client.close();
       bridge.close();
     }
   });
 
-  it('does not persist unverified placements when Studio is unavailable', async () => {
-    const store = new ProjectMapStore(async () => {
-      throw new Error('Studio offline');
-    });
-    const result = await store.edit(directory, { action: 'put', revision: 0, part: block });
-    expect(result).toEqual({ status: 'studio_unavailable', revision: 0 });
-    expect((await store.read(directory)).scene).toEqual({ version: 1, revision: 0, parts: [] });
+  it('allows touching faces and ignores the previous transform of a moved part', async () => {
+    const moving: MapPart = { ...block, id: 'wall', position: [4, 2, 0] };
+    await expect(findMapConflicts(moving, [block, moving])).resolves.toEqual([]);
   });
 
-  it('sends the Studio ID explicitly and parses collision identifiers', async () => {
-    const conflict = { partId: block.id, otherId: 'Workspace.ExistingWall' };
-    const text = (value: string) => ({ content: [{ type: 'text' as const, text: value }] });
-    const callTool = vi
-      .fn<Client['callTool']>()
-      .mockResolvedValueOnce(text(JSON.stringify({ studios: [{ id: 'studio-123' }] })))
-      .mockResolvedValueOnce(
-        text(
-          'RINDERT_MAP_VALIDATION:' +
-            JSON.stringify({
-              valid: false,
-              conflicts: [conflict],
-            })
-        )
-      );
-    await expect(validateStudioParts({ callTool }, [block])).resolves.toEqual([conflict]);
-    expect(callTool.mock.calls[1][0]).toMatchObject({
-      name: 'execute_luau',
-      arguments: {
-        studio_id: 'studio-123',
-        datamodel_type: 'Edit',
-        code: expect.stringContaining('GetPartsInPart'),
-      },
-    });
+  it.each(['ball', 'cylinder'] as const)('checks a rotated non-uniform %s', async (shape) => {
+    const solid: MapPart = { ...block, shape, size: [8, 2, 4], rotation: [0, 0, 90] };
+    const probe: MapPart = { ...block, id: 'probe', size: [0.5, 0.5, 0.5], position: [0, 5, 0] };
+    await expect(findMapConflicts(probe, [solid])).resolves.toEqual([
+      { partId: probe.id, otherId: solid.id },
+    ]);
+    await expect(findMapConflicts({ ...probe, position: [3, 2, 0] }, [solid])).resolves.toEqual([]);
   });
 });

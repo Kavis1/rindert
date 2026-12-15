@@ -29,10 +29,10 @@ const messages = defineMessages({
   axis: { id: 'rindert.map.axis', defaultMessage: '{label}, {axis} axis' },
   color: { id: 'rindert.map.color', defaultMessage: 'Color' },
   save: { id: 'rindert.map.save', defaultMessage: 'Validate and place' },
-  pending: { id: 'rindert.map.pending', defaultMessage: 'Checking placement in Roblox Studio…' },
+  pending: { id: 'rindert.map.pending', defaultMessage: 'Checking placement…' },
   remove: { id: 'rindert.map.remove', defaultMessage: 'Remove part' },
   saved: { id: 'rindert.map.saved', defaultMessage: 'Map saved.' },
-  conflict: { id: 'rindert.map.conflict', defaultMessage: 'Roblox Studio found overlaps.' },
+  conflict: { id: 'rindert.map.conflict', defaultMessage: 'Objects on the map overlap.' },
   collision: { id: 'rindert.map.collision', defaultMessage: '{part} overlaps {other}' },
   stale: {
     id: 'rindert.map.stale',
@@ -43,10 +43,9 @@ const messages = defineMessages({
     id: 'rindert.map.invalid',
     defaultMessage: 'Check the part ID, dimensions and coordinates.',
   },
-  studio_unavailable: {
-    id: 'rindert.map.studioUnavailable',
-    defaultMessage:
-      'Open the target place in a single Roblox Studio window in edit mode and enable its MCP server in Assistant settings.',
+  validation_unavailable: {
+    id: 'rindert.map.validationUnavailable',
+    defaultMessage: 'Could not check collisions. Try again.',
   },
   readError: { id: 'rindert.map.readError', defaultMessage: 'The map file could not be read.' },
   writeError: { id: 'rindert.map.writeError', defaultMessage: 'The map could not be saved.' },

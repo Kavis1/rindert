@@ -32,7 +32,7 @@ import { configureProxy } from './proxy';
 import { startGooseServe } from './gooseServe';
 import { MapMcpBridge } from './map/bridge';
 import { ProjectMapStore } from './map/store';
-import { validateInStudio } from './map/studio';
+import { studioCommand } from './map/studio';
 import { getLoginShellPath } from './loginShellPath';
 import { GooseServeLeaseRegistry, type GooseServeLease } from './gooseServeLeaseRegistry';
 import { normalizeAcpHttpBaseUrl } from './acp/url';
@@ -1902,8 +1902,13 @@ ipcMain.handle('open-external', async (event, url: string) => {
   return openExternalUrl(url, senderWindow, getConfiguredGooseLocale());
 });
 
-const projectMaps = new ProjectMapStore(validateInStudio);
+const projectMaps = new ProjectMapStore();
 const mapBridge = new MapMcpBridge(projectMaps);
+
+ipcMain.handle('rindert-studio:command', (event) => {
+  requireRegularRendererWindow(event);
+  return studioCommand();
+});
 
 ipcMain.handle('rindert-map:read', (event, directory) => {
   requireRegularRendererWindow(event);
