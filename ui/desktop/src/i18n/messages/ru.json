@@ -3302,6 +3302,12 @@
   "rindert.map.remove": {
     "defaultMessage": "Удалить объект"
   },
+  "rindert.map.robloxAssetId": {
+    "defaultMessage": "ID модели Roblox: {id}"
+  },
+  "rindert.map.robloxLoadError": {
+    "defaultMessage": "Не удалось загрузить модель Roblox."
+  },
   "rindert.map.rotation": {
     "defaultMessage": "Поворот (градусы)"
   },

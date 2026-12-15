@@ -49,6 +49,11 @@ const messages = defineMessages({
   },
   readError: { id: 'rindert.map.readError', defaultMessage: 'The map file could not be read.' },
   writeError: { id: 'rindert.map.writeError', defaultMessage: 'The map could not be saved.' },
+  modelError: {
+    id: 'rindert.map.robloxLoadError',
+    defaultMessage: 'A Roblox model could not be loaded.',
+  },
+  modelId: { id: 'rindert.map.robloxAssetId', defaultMessage: 'Roblox Asset ID: {id}' },
   graphicsError: {
     id: 'rindert.map.graphicsError',
     defaultMessage: 'The 3D viewport requires WebGL. You can still edit parts in the list.',
@@ -74,6 +79,7 @@ export default function MapEditor({ directory }: { directory: string }) {
   const [error, setError] = useState<'readError' | 'writeError' | 'invalid'>();
   const [result, setResult] = useState<MapEditResult>();
   const [unavailable, setUnavailable] = useState(false);
+  const [modelError, setModelError] = useState(false);
 
   useEffect(() => {
     let running = true;
@@ -192,9 +198,15 @@ export default function MapEditor({ directory }: { directory: string }) {
             frame={frame}
             onSelect={select}
             onUnavailable={() => setUnavailable(true)}
+            onModelError={setModelError}
           />
         )}
       </div>
+      {modelError && (
+        <p role="status" className="text-sm">
+          {t(messages.modelError)}
+        </p>
+      )}
       <div role="status" className="text-sm break-words">
         {busy
           ? t(messages.pending)
@@ -248,22 +260,26 @@ export default function MapEditor({ directory }: { directory: string }) {
                 onChange={(event) => update({ ...draft.part, id: event.target.value })}
               />
             </label>
-            <label>
-              {t(messages.shape)}
-              <select
-                className={fieldStyle}
-                value={draft.part.shape}
-                onChange={(event) =>
-                  update({ ...draft.part, shape: event.target.value as MapPart['shape'] })
-                }
-              >
-                {mapShapes.map((shape) => (
-                  <option key={shape} value={shape}>
-                    {t(messages[shape])}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {draft.part.robloxModel ? (
+              <span>{t(messages.modelId, { id: draft.part.robloxModel.assetId })}</span>
+            ) : (
+              <label>
+                {t(messages.shape)}
+                <select
+                  className={fieldStyle}
+                  value={draft.part.shape}
+                  onChange={(event) =>
+                    update({ ...draft.part, shape: event.target.value as MapPart['shape'] })
+                  }
+                >
+                  {mapShapes.map((shape) => (
+                    <option key={shape} value={shape}>
+                      {t(messages[shape])}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
             {transformFields.map((field) => (
               <fieldset key={field} className="col-span-2 grid grid-cols-3 gap-2">
                 <legend>{t(messages[field])}</legend>
@@ -288,14 +304,16 @@ export default function MapEditor({ directory }: { directory: string }) {
                 ))}
               </fieldset>
             ))}
-            <label className="col-span-2 flex items-center gap-2">
-              {t(messages.color)}
-              <input
-                type="color"
-                value={draft.part.color}
-                onChange={(event) => update({ ...draft.part, color: event.target.value })}
-              />
-            </label>
+            {!draft.part.robloxModel && (
+              <label className="col-span-2 flex items-center gap-2">
+                {t(messages.color)}
+                <input
+                  type="color"
+                  value={draft.part.color}
+                  onChange={(event) => update({ ...draft.part, color: event.target.value })}
+                />
+              </label>
+            )}
             <div className="col-span-2 flex flex-wrap gap-2">
               <Button size="sm" type="submit">
                 {t(messages.save)}

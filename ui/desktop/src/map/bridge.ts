@@ -4,7 +4,15 @@ import type { AddressInfo } from 'node:net';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { creatorStoreSearchSchema, searchCreatorStore } from './creatorStore';
-import { mapEditSchema, mapPartSchema } from './schema';
+import { RobloxAssetError } from './robloxDelivery';
+import type { RobloxModels } from './robloxModels';
+import {
+  mapEditSchema,
+  mapPartSchema,
+  mapPositionSchema,
+  mapRotationSchema,
+  robloxModelRefSchema,
+} from './schema';
 import { canonicalMapProject, ProjectMapStore } from './store';
 import { z } from 'zod';
 
@@ -16,7 +24,10 @@ export class MapMcpBridge {
   private readonly projects = new Map<string, string>();
   private readonly tokens = new Map<string, string>();
 
-  constructor(private readonly store: ProjectMapStore) {}
+  constructor(
+    private readonly store: ProjectMapStore,
+    private readonly robloxModels?: Pick<RobloxModels, 'load'>
+  ) {}
 
   async endpoint(directory: string): Promise<string> {
     const project = await canonicalMapProject(directory);
@@ -86,6 +97,65 @@ export class MapMcpBridge {
           return reply(result, result.status !== 'ok');
         }
       );
+      const models = this.robloxModels;
+      if (models) {
+        const failed = (error: unknown) =>
+          reply({ status: error instanceof RobloxAssetError ? error.code : 'unavailable' }, true);
+        mcp.registerTool(
+          'inspect_roblox_model',
+          {
+            description:
+              'Load an original Roblox model by asset ID and version. Returns its native dimensions in studs and the recommended center Y on a flat surface at Y=0.',
+            inputSchema: robloxModelRefSchema.shape,
+          },
+          async (ref) => {
+            try {
+              const { size } = await models.load(ref);
+              return reply({ status: 'ok', size, groundCenterY: size[1] / 2 });
+            } catch (error) {
+              return failed(error);
+            }
+          }
+        );
+        mcp.registerTool(
+          'put_roblox_model',
+          {
+            description:
+              'Place the original Roblox model at native scale. Use inspect_roblox_model first. Position is the center of the model in studs and rotation is in degrees. Use the current map revision.',
+            inputSchema: {
+              ref: robloxModelRefSchema,
+              id: mapPartSchema.shape.id,
+              revision: z.number().int().nonnegative().safe(),
+              position: mapPositionSchema,
+              rotation: mapRotationSchema,
+            },
+          },
+          async ({ ref, id, revision, position, rotation }) => {
+            try {
+              const model = await models.load(ref);
+              const part = mapPartSchema.safeParse({
+                id,
+                position,
+                rotation,
+                size: model.size,
+                shape: 'block',
+                color: '#ffffff',
+                robloxModel: ref,
+              });
+              if (!part.success) return reply({ status: 'unsupported' }, true);
+              const result = await this.store.edit(project, {
+                action: 'put',
+                revision,
+                part: part.data,
+              });
+              return reply(result, result.status !== 'saved');
+            } catch (error) {
+              return failed(error);
+            }
+          }
+        );
+      }
+
       mcp.registerTool(
         'put_map_part',
         {
@@ -94,6 +164,7 @@ export class MapMcpBridge {
           inputSchema: { revision: z.number().int().nonnegative(), part: mapPartSchema },
         },
         async ({ revision, part }) => {
+          if (part.robloxModel) return reply({ status: 'use_put_roblox_model' }, true);
           const result = await this.store.edit(
             project,
             mapEditSchema.parse({ action: 'put', revision, part })
@@ -104,7 +175,7 @@ export class MapMcpBridge {
       mcp.registerTool(
         'remove_map_part',
         {
-          description: 'Remove a Rindert map primitive by exact ID and current revision.',
+          description: 'Remove a Rindert map object by exact ID and current revision.',
           inputSchema: { revision: z.number().int().nonnegative(), id: z.string() },
         },
         async ({ revision, id }) => {

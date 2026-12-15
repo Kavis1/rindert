@@ -3407,6 +3407,12 @@
   "rindert.map.remove": {
     "defaultMessage": "Remove part"
   },
+  "rindert.map.robloxAssetId": {
+    "defaultMessage": "Roblox Asset ID: {id}"
+  },
+  "rindert.map.robloxLoadError": {
+    "defaultMessage": "A Roblox model could not be loaded."
+  },
   "rindert.map.rotation": {
     "defaultMessage": "Rotation (degrees)"
   },

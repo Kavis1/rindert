@@ -69,6 +69,60 @@ describe('Rindert map mutations', () => {
     }
   });
 
+  it('places Roblox models using their inspected size and blocks overlapping placements', async () => {
+    const store = new ProjectMapStore();
+    const bridge = new MapMcpBridge(store, {
+      load: async () => ({ size: [10, 12, 8], center: [0, 0, 0], visuals: [] }),
+    });
+    const client = new Client({ name: 'catalog-map-test', version: '1' });
+    const ref = { assetId: '123', version: 2 };
+    try {
+      await client.connect(
+        new StreamableHTTPClientTransport(new URL(await bridge.endpoint(directory)))
+      );
+      const inspected = await client.callTool({ name: 'inspect_roblox_model', arguments: ref });
+      expect(inspected).toMatchObject({
+        content: [{ text: JSON.stringify({ status: 'ok', size: [10, 12, 8], groundCenterY: 6 }) }],
+      });
+
+      const argumentsFor = (id: string, revision: number) => ({
+        ref,
+        id,
+        revision,
+        position: [0, 6, 0],
+        rotation: [0, 0, 0],
+      });
+      const placed = await client.callTool({
+        name: 'put_roblox_model',
+        arguments: argumentsFor('tree', 0),
+      });
+      expect(placed).toMatchObject({ isError: false });
+      const overlap = await client.callTool({
+        name: 'put_roblox_model',
+        arguments: argumentsFor('overlap', 1),
+      });
+      expect(overlap).toMatchObject({
+        isError: true,
+        content: [
+          {
+            text: JSON.stringify({
+              status: 'conflict',
+              revision: 1,
+              conflicts: [{ partId: 'overlap', otherId: 'tree' }],
+            }),
+          },
+        ],
+      });
+      expect((await store.read(directory)).scene).toMatchObject({
+        revision: 1,
+        parts: [{ id: 'tree', size: [10, 12, 8], robloxModel: ref }],
+      });
+    } finally {
+      await client.close();
+      bridge.close();
+    }
+  });
+
   it('allows touching faces and ignores the previous transform of a moved part', async () => {
     const moving: MapPart = { ...block, id: 'wall', position: [4, 2, 0] };
     await expect(findMapConflicts(moving, [block, moving])).resolves.toEqual([]);

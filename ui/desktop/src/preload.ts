@@ -1,3 +1,5 @@
+import type { RobloxModel } from './map/robloxModels';
+import type { RobloxModelRef } from './map/schema';
 import type { MapEdit, MapEditResult, MapState } from './map/schema';
 import Electron, { contextBridge, ipcRenderer, webUtils } from 'electron';
 import type { AcpConnectionInfo } from './gooseServeLeaseRegistry';
@@ -128,6 +130,7 @@ type ElectronAPI = {
   ensureDirectory: (dirPath: string) => Promise<boolean>;
   readProjectMap: (directory: string) => Promise<MapState>;
   editProjectMap: (directory: string, request: MapEdit) => Promise<MapEditResult>;
+  loadRobloxModel: (ref: RobloxModelRef) => Promise<RobloxModel>;
   hasRobloxOpenCloudKey: () => Promise<boolean>;
   updateRobloxOpenCloudKey: (key: string | null) => Promise<boolean>;
   getRobloxStudioCommand: () => Promise<string>;
@@ -228,11 +231,13 @@ const electronAPI: ElectronAPI = {
   writeFile: (filePath: string, content: string) =>
     ipcRenderer.invoke('write-file', filePath, content),
   ensureDirectory: (dirPath: string) => ipcRenderer.invoke('ensure-directory', dirPath),
+  loadRobloxModel: (ref) => ipcRenderer.invoke('rindert-roblox:load-model', ref),
   hasRobloxOpenCloudKey: () => ipcRenderer.invoke('rindert-roblox:key-status'),
   updateRobloxOpenCloudKey: (key) => ipcRenderer.invoke('rindert-roblox:key-update', key),
   getRobloxStudioCommand: () => ipcRenderer.invoke('rindert-studio:command'),
   readProjectMap: (directory) => ipcRenderer.invoke('rindert-map:read', directory),
-  editProjectMap: (directory, request) => ipcRenderer.invoke('rindert-map:edit', directory, request),
+  editProjectMap: (directory, request) =>
+    ipcRenderer.invoke('rindert-map:edit', directory, request),
   getProjectMapEndpoint: (directory) => ipcRenderer.invoke('rindert-map:endpoint', directory),
   listFiles: (dirPath: string, extension?: string) =>
     ipcRenderer.invoke('list-files', dirPath, extension),

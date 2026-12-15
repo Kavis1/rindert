@@ -30,5 +30,6 @@ allowBuilds:
   electron: true
   electron-winstaller: true
   esbuild: true
+  lz4: false
 # Electron Forge resolves @electron/node-gyp from git.
 blockExoticSubdeps: false

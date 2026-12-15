@@ -7,16 +7,29 @@ const coordinates = z.number().min(-maxStuds).max(maxStuds);
 const dimension = z.number().min(0.05).max(2048);
 const degrees = z.number().min(-360).max(360);
 
+export const robloxModelRefSchema = z
+  .object({
+    assetId: z.string().regex(/^[1-9]\d{0,19}$/),
+    version: z.number().int().positive().safe(),
+  })
+  .strict();
+
+export type RobloxModelRef = z.infer<typeof robloxModelRefSchema>;
+export const mapPositionSchema = z.tuple([coordinates, coordinates, coordinates]);
+export const mapRotationSchema = z.tuple([degrees, degrees, degrees]);
+
 export const mapPartSchema = z
   .object({
     id,
     shape: z.enum(['block', 'ball', 'cylinder']),
-    position: z.tuple([coordinates, coordinates, coordinates]),
+    position: mapPositionSchema,
     size: z.tuple([dimension, dimension, dimension]),
-    rotation: z.tuple([degrees, degrees, degrees]),
+    rotation: mapRotationSchema,
+    robloxModel: robloxModelRefSchema.optional(),
     color: z.string().regex(/^#[0-9a-f]{6}$/i),
   })
-  .strict();
+  .strict()
+  .refine((part) => !part.robloxModel || part.shape === 'block');
 
 const revision = z.number().int().nonnegative().safe();
 export const mapSceneSchema = z

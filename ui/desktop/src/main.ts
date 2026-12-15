@@ -32,6 +32,8 @@ import { configureProxy } from './proxy';
 import { startGooseServe } from './gooseServe';
 import { MapMcpBridge } from './map/bridge';
 import { ProjectMapStore } from './map/store';
+import { RobloxModels } from './map/robloxModels';
+import { robloxModelRefSchema } from './map/schema';
 import { readRobloxKey, updateRobloxKey } from './map/creatorStoreKey';
 import { studioCommand } from './map/studio';
 import { getLoginShellPath } from './loginShellPath';
@@ -1904,18 +1906,25 @@ ipcMain.handle('open-external', async (event, url: string) => {
 });
 
 const projectMaps = new ProjectMapStore();
-const mapBridge = new MapMcpBridge(projectMaps);
-
 const robloxKeyFile = path.join(app.getPath('userData'), 'roblox-open-cloud.key');
+const robloxModels = new RobloxModels(() => readRobloxKey(robloxKeyFile));
+const mapBridge = new MapMcpBridge(projectMaps, robloxModels);
+
+ipcMain.handle('rindert-roblox:load-model', (event, input) => {
+  requireRegularRendererWindow(event);
+  return robloxModels.load(robloxModelRefSchema.parse(input));
+});
 
 ipcMain.handle('rindert-roblox:key-status', async (event) => {
   requireRegularRendererWindow(event);
   return Boolean(await readRobloxKey(robloxKeyFile));
 });
 
-ipcMain.handle('rindert-roblox:key-update', (event, key: unknown) => {
+ipcMain.handle('rindert-roblox:key-update', async (event, key: unknown) => {
   requireRegularRendererWindow(event);
-  return updateRobloxKey(robloxKeyFile, key);
+  const stored = await updateRobloxKey(robloxKeyFile, key);
+  robloxModels.clear();
+  return stored;
 });
 
 ipcMain.handle('rindert-studio:command', (event) => {

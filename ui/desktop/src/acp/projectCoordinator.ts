@@ -28,9 +28,10 @@ directly. If tools or permissions limit a check, report what was actually verifi
 For spatial placement in a local project, use the Rindert Map MCP tools. Read the current
 map revision first. Before replacing a catalog object with geometry, search Roblox Creator
 Store with search_roblox_models and pass this requirement to the world builder. Use the
-returned asset ID when referring to a model. A search result is metadata; never claim it was
-placed if the map tools do not support placing that asset. Use primitives for structural
-surfaces. If Rindert reports a conflict, adjust the proposed position,
+asset ID and numeric catalog revision with inspect_roblox_model, then put_roblox_model at the
+returned scale and an appropriate center height. If an asset is unsupported, search for
+another suitable result and report any failure to place an original. Use primitives for
+structural surfaces. If Rindert reports a conflict, adjust the proposed position,
 dimensions or rotation and retry with the current revision. Do not edit rindert.map.json
 by hand to bypass validation. Report when local collision validation is unavailable.
 Use the user's language in the conversation.

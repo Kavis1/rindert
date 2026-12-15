@@ -3,6 +3,7 @@ import {
   AmbientLight,
   Box3,
   BoxGeometry,
+  BoxHelper,
   Color,
   CylinderGeometry,
   DirectionalLight,
@@ -20,6 +21,8 @@ import {
   MathUtils,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { disposeRobloxModel, prepareRobloxModel } from './robloxViewport';
+import type { RobloxModel } from './robloxModels';
 import type { MapPart } from './schema';
 
 function meshFor(part: MapPart, selected: boolean) {
@@ -47,7 +50,8 @@ function meshFor(part: MapPart, selected: boolean) {
 
 function clear(group: Group) {
   for (const child of [...group.children]) {
-    if (child instanceof Mesh) {
+    if (child instanceof Group) disposeRobloxModel(child);
+    if (child instanceof Mesh || child instanceof BoxHelper) {
       child.geometry.dispose();
       child.material.dispose();
     }
@@ -62,6 +66,7 @@ export function MapViewport({
   frame,
   onSelect,
   onUnavailable,
+  onModelError,
 }: {
   parts: MapPart[];
   selected?: string;
@@ -69,16 +74,18 @@ export function MapViewport({
   frame: number;
   onSelect: (id: string) => void;
   onUnavailable: () => void;
+  onModelError: (failed: boolean) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<{ group: Group; fit: () => void; render: () => void }>(null);
-  const callbacks = useRef({ onSelect, onUnavailable });
+  const modelRequests = useRef(new Map<string, Promise<RobloxModel>>());
+  const callbacks = useRef({ onSelect, onUnavailable, onModelError });
   const followScene = useRef(true);
   const previousParts = useRef<MapPart[]>(undefined);
 
   useEffect(() => {
-    callbacks.current = { onSelect, onUnavailable };
-  }, [onSelect, onUnavailable]);
+    callbacks.current = { onSelect, onUnavailable, onModelError };
+  }, [onSelect, onUnavailable, onModelError]);
 
   useEffect(() => {
     const element = host.current;
@@ -156,7 +163,11 @@ export function MapViewport({
         ),
         camera
       );
-      const target = raycaster.intersectObjects(group.children, false)[0]?.object;
+      let target = raycaster.intersectObjects(
+        group.children.filter((child) => child.name),
+        true
+      )[0]?.object;
+      while (target?.parent && target.parent !== group) target = target.parent;
       if (target) callbacks.current.onSelect(target.name);
     };
     renderer.domElement.addEventListener('pointerdown', pointerDown);
@@ -180,12 +191,54 @@ export function MapViewport({
   useEffect(() => {
     const viewport = view.current;
     if (!viewport) return;
-    clear(viewport.group);
-    for (const part of parts) viewport.group.add(meshFor(part, part.id === selected));
-    const sceneChanged = previousParts.current !== parts;
-    previousParts.current = parts;
-    if (sceneChanged && followScene.current) viewport.fit();
-    else viewport.render();
+    let active = true;
+    const cache = modelRequests.current;
+    const referenced = new Set<string>();
+    const requests = parts.map(({ robloxModel }) => {
+      if (!robloxModel) return undefined;
+      const key = `${robloxModel.assetId}:${robloxModel.version}`;
+      referenced.add(key);
+      const cached = cache.get(key);
+      if (cached) return cached;
+      const request = window.electron.loadRobloxModel(robloxModel).catch((error: unknown) => {
+        if (cache.get(key) === request) cache.delete(key);
+        throw error;
+      });
+      cache.set(key, request);
+      return request;
+    });
+    for (const key of cache.keys()) if (!referenced.has(key)) cache.delete(key);
+
+    void Promise.allSettled(requests).then((models) => {
+      if (!active) return;
+      clear(viewport.group);
+      parts.forEach((part, index) => {
+        const loaded = models[index];
+        if (loaded.status === 'rejected') return;
+        const model = loaded.value;
+        if (!model) {
+          viewport.group.add(meshFor(part, part.id === selected));
+          return;
+        }
+        const object = prepareRobloxModel(model, part, () => {
+          if (active) viewport.render();
+        });
+        object.name = part.id;
+        object.position.set(...part.position);
+        const [x, y, z] = part.rotation.map(MathUtils.degToRad);
+        object.rotation.set(x, y, z, 'XYZ');
+        viewport.group.add(object);
+        if (part.id === selected) viewport.group.add(new BoxHelper(object, 0x58a8ff));
+      });
+      callbacks.current.onModelError(models.some((model) => model.status === 'rejected'));
+      const sceneChanged = previousParts.current !== parts;
+      previousParts.current = parts;
+      if (sceneChanged && followScene.current) viewport.fit();
+      else viewport.render();
+    });
+    return () => {
+      active = false;
+    };
   }, [parts, selected]);
 
   useEffect(() => {
