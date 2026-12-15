@@ -6,6 +6,7 @@ import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MapMcpBridge } from './bridge';
 import { findMapConflicts } from './collision';
+import { reviewMapLayout } from './layoutReview';
 import type { MapPart } from './schema';
 import { ProjectMapStore } from './store';
 
@@ -123,6 +124,78 @@ describe('Rindert map mutations', () => {
     }
   });
 
+  it('applies mixed map batches atomically and loads a shared Roblox model once', async () => {
+    const store = new ProjectMapStore();
+    let loads = 0;
+    const bridge = new MapMcpBridge(store, {
+      load: async () => {
+        loads++;
+        return { size: [4, 4, 4], center: [0, 0, 0], visuals: [] };
+      },
+    });
+    const client = new Client({ name: 'batch-map-test', version: '1' });
+    const second: MapPart = { ...block, id: 'old-tree', position: [10, 2, 0] };
+    const placement = (id: string, x: number) => ({
+      ref: { assetId: '123', version: 1 },
+      id,
+      position: [x, 2, 0],
+      rotation: [0, 0, 0],
+    });
+
+    try {
+      await client.connect(
+        new StreamableHTTPClientTransport(new URL(await bridge.endpoint(directory)))
+      );
+      const batch = (args: Record<string, unknown>) =>
+        client.callTool({ name: 'edit_map_batch', arguments: args });
+      expect(await batch({ revision: 0, put: [block, second] })).toMatchObject({ isError: false });
+      const invalid = await batch({
+        revision: 1,
+        remove: [block.id, second.id],
+        roblox: [placement('oak', 0), placement('pine', 1)],
+      });
+      expect(invalid).toMatchObject({
+        isError: true,
+        content: [
+          {
+            text: JSON.stringify({
+              status: 'conflict',
+              revision: 1,
+              conflicts: [{ partId: 'pine', otherId: 'oak' }],
+            }),
+          },
+        ],
+      });
+      expect((await store.read(directory)).scene).toMatchObject({
+        revision: 1,
+        parts: [block, second],
+      });
+      expect(loads).toBe(1);
+
+      expect(
+        await batch({
+          revision: 1,
+          remove: [block.id, second.id],
+          roblox: [placement('oak', 0), placement('pine', 10)],
+        })
+      ).toMatchObject({ isError: false });
+      const updated = (await store.read(directory)).scene;
+      expect(updated.revision).toBe(2);
+      expect(updated.parts.map(({ id }) => id)).toEqual(['oak', 'pine']);
+      expect(await batch({ revision: 1, remove: ['oak', 'pine'] })).toMatchObject({
+        isError: true,
+        content: [{ text: JSON.stringify({ status: 'stale', revision: 2 }) }],
+      });
+      expect(await batch({ revision: 2, remove: ['oak', 'pine'] })).toMatchObject({
+        isError: false,
+      });
+      expect((await store.read(directory)).scene).toMatchObject({ revision: 3, parts: [] });
+    } finally {
+      await client.close();
+      bridge.close();
+    }
+  });
+
   it('allows touching faces and ignores the previous transform of a moved part', async () => {
     const moving: MapPart = { ...block, id: 'wall', position: [4, 2, 0] };
     await expect(findMapConflicts(moving, [block, moving])).resolves.toEqual([]);
@@ -135,5 +208,23 @@ describe('Rindert map mutations', () => {
       { partId: probe.id, otherId: solid.id },
     ]);
     await expect(findMapConflicts({ ...probe, position: [3, 2, 0] }, [solid])).resolves.toEqual([]);
+  });
+});
+
+it('reports when proposed scenery fills only one cell of its intended zone', () => {
+  expect(
+    reviewMapLayout({
+      zone: { min: [0, 0], max: [100, 100] },
+      points: [
+        { id: 'oak', position: [4, 2, 6] },
+        { id: 'birch', position: [14, 2, 16] },
+        { id: 'pine', position: [110, 2, 0] },
+      ],
+    })
+  ).toMatchObject({
+    status: 'ok',
+    occupiedCells: 1,
+    outsideIds: ['pine'],
+    coverage: { x: 0.1, z: 0.1 },
   });
 });

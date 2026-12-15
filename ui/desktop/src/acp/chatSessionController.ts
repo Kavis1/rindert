@@ -1,3 +1,4 @@
+import { updateProjectCoordinatorInstructions } from './projectCoordinator';
 import { ensureProjectMapTools } from './projectMapTools';
 import { v7 as uuidv7 } from 'uuid';
 import type { GooseExtension } from '@aaif/goose-acp-client';
@@ -190,7 +191,15 @@ async function submitMessage(
 
   try {
     if (snapshot?.session?.working_dir) {
-      await ensureProjectMapTools(sessionId, snapshot.session.working_dir);
+      const hasMapTools = await ensureProjectMapTools(sessionId, snapshot.session.working_dir);
+      if (hasMapTools) {
+        await updateProjectCoordinatorInstructions(sessionId).catch((error: unknown) => {
+          console.warn(
+            'Could not update project coordinator instructions:',
+            error instanceof Error ? error.name : 'unknown'
+          );
+        });
+      }
     }
     await acpPromptSession(sessionId, userMessage);
     if (acpChatSessionActions.clearPromptCancellation(sessionId, promptAttemptId)) {

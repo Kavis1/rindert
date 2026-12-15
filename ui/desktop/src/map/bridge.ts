@@ -4,11 +4,14 @@ import type { AddressInfo } from 'node:net';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { creatorStoreSearchSchema, searchCreatorStore } from './creatorStore';
+import { layoutReviewSchema, reviewMapLayout } from './layoutReview';
 import { RobloxAssetError } from './robloxDelivery';
 import type { RobloxModels } from './robloxModels';
 import {
   mapEditSchema,
   mapPartSchema,
+  mapRevisionSchema,
+  maxParts,
   mapPositionSchema,
   mapRotationSchema,
   robloxModelRefSchema,
@@ -17,6 +20,15 @@ import { canonicalMapProject, ProjectMapStore } from './store';
 import { z } from 'zod';
 
 const loopback = '127.0.0.1';
+
+const robloxPlacementSchema = z
+  .object({
+    ref: robloxModelRefSchema,
+    id: mapPartSchema.shape.id,
+    position: mapPositionSchema,
+    rotation: mapRotationSchema,
+  })
+  .strict();
 
 export class MapMcpBridge {
   private server?: Server;
@@ -86,6 +98,18 @@ export class MapMcpBridge {
         async () => reply(await this.store.read(project))
       );
       mcp.registerTool(
+        'review_map_layout',
+        {
+          description:
+            'Review proposed object centers in the intended rectangular XZ zone before placement. The returned grid is indexed by Z row then X column. Coverage is the fraction of each zone axis spanned by the centers. Use it to spot unintended clustering, rows, rings or empty areas; paths and deliberate clusters are design decisions.',
+          inputSchema: layoutReviewSchema.shape,
+        },
+        async (input) => {
+          const result = reviewMapLayout(input);
+          return reply(result, result.status !== 'ok');
+        }
+      );
+      mcp.registerTool(
         'search_roblox_models',
         {
           description:
@@ -98,9 +122,61 @@ export class MapMcpBridge {
         }
       );
       const models = this.robloxModels;
+      const failed = (error: unknown, id?: string) =>
+        reply({ status: error instanceof RobloxAssetError ? error.code : 'unavailable', id }, true);
+      const resolveRoblox = async (
+        { ref, ...placement }: z.infer<typeof robloxPlacementSchema>,
+        cache: Map<string, number[]>
+      ) => {
+        if (!models) throw new RobloxAssetError('unavailable');
+        const key = `${ref.assetId}:${ref.version}`;
+        const size = cache.get(key) ?? (await models.load(ref)).size;
+        cache.set(key, size);
+        const part = mapPartSchema.safeParse({
+          ...placement,
+          size,
+          shape: 'block',
+          color: '#ffffff',
+          robloxModel: ref,
+        });
+        if (!part.success) throw new RobloxAssetError('unsupported');
+        return part.data;
+      };
+
+      mcp.registerTool(
+        'edit_map_batch',
+        {
+          description:
+            'Apply a group of map edits atomically in one revision. Pass every exact object ID to delete in remove, primitive placements in put, and original Roblox placements in roblox. Omit unused lists. Unlisted objects stay. Use this for multiple changes in a task. On a conflict or load error the whole batch is rejected.',
+          inputSchema: {
+            revision: mapRevisionSchema,
+            remove: z.array(mapPartSchema.shape.id).max(maxParts).default([]),
+            put: z.array(mapPartSchema).max(maxParts).default([]),
+            roblox: z.array(robloxPlacementSchema).max(maxParts).default([]),
+          },
+        },
+        async ({ revision, remove, put, roblox }) => {
+          if (put.some((part) => part.robloxModel)) {
+            return reply({ status: 'use_roblox_list' }, true);
+          }
+          if (put.length + roblox.length > maxParts) return reply({ status: 'invalid' }, true);
+          const current = (await this.store.read(project)).scene.revision;
+          if (revision !== current) return reply({ status: 'stale', revision: current }, true);
+
+          const sizes = new Map<string, number[]>();
+          const parts = [...put];
+          for (const placement of roblox) {
+            try {
+              parts.push(await resolveRoblox(placement, sizes));
+            } catch (error) {
+              return failed(error, placement.id);
+            }
+          }
+          const result = await this.store.editBatch(project, { revision, remove, put: parts });
+          return reply(result, result.status !== 'saved');
+        }
+      );
       if (models) {
-        const failed = (error: unknown) =>
-          reply({ status: error instanceof RobloxAssetError ? error.code : 'unavailable' }, true);
         mcp.registerTool(
           'inspect_roblox_model',
           {
@@ -122,32 +198,12 @@ export class MapMcpBridge {
           {
             description:
               'Place the original Roblox model at native scale. Use inspect_roblox_model first. Position is the center of the model in studs and rotation is in degrees. Use the current map revision.',
-            inputSchema: {
-              ref: robloxModelRefSchema,
-              id: mapPartSchema.shape.id,
-              revision: z.number().int().nonnegative().safe(),
-              position: mapPositionSchema,
-              rotation: mapRotationSchema,
-            },
+            inputSchema: { ...robloxPlacementSchema.shape, revision: mapRevisionSchema },
           },
-          async ({ ref, id, revision, position, rotation }) => {
+          async ({ revision, ...placement }) => {
             try {
-              const model = await models.load(ref);
-              const part = mapPartSchema.safeParse({
-                id,
-                position,
-                rotation,
-                size: model.size,
-                shape: 'block',
-                color: '#ffffff',
-                robloxModel: ref,
-              });
-              if (!part.success) return reply({ status: 'unsupported' }, true);
-              const result = await this.store.edit(project, {
-                action: 'put',
-                revision,
-                part: part.data,
-              });
+              const part = await resolveRoblox(placement, new Map());
+              const result = await this.store.edit(project, { action: 'put', revision, part });
               return reply(result, result.status !== 'saved');
             } catch (error) {
               return failed(error);

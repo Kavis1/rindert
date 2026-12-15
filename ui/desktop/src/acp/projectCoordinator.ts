@@ -4,6 +4,7 @@ import { addSessionExtension, getSessionExtensions } from './session-extensions'
 
 const delegationExtension = 'summon';
 const delegationTool = 'delegate';
+const configuredSessions = new WeakMap<Awaited<ReturnType<typeof getAcpClient>>, Set<string>>();
 
 const coordinatorInstructions = `
 You are the coordinator of the Roblox project in Rindert. The user gives you an outcome.
@@ -34,6 +35,21 @@ another suitable result and report any failure to place an original. Use primiti
 structural surfaces. If Rindert reports a conflict, adjust the proposed position,
 dimensions or rotation and retry with the current revision. Do not edit rindert.map.json
 by hand to bypass validation. Report when local collision validation is unavailable.
+For multiple removals or placements, collect the exact IDs and planned transforms and call
+edit_map_batch once per coherent change. Include both deletions and replacements in the
+same batch when replacing scenery. If rejected, repair the plan and submit the batch
+against the current revision. Do not iterate through single-object tools for a batch.
+
+Before scattering repeated scenery, identify playable zones, entrances, routes, sightlines
+and the intended extent of the assignment. Plan the whole group first. For broad coverage,
+split the intended area into several meaningful regions and distribute objects among them
+with varied spacing and non-aligned positions. Preserve paths and usable open space.
+Keep forest clusters irregular and use gaps with a purpose. Avoid enclosing an empty
+rectangle, lining up identical objects, or placing everything in a single corner unless the
+user specifically wants that layout. Keep deliberate formal patterns when the brief calls
+for them. Call review_map_layout with the full intended zone and proposed centers; review
+its grid and out-of-zone IDs before writing, and review the saved scene after the batch.
+Apply these requirements when delegating layout work.
 Use the user's language in the conversation.
 `.trim();
 
@@ -54,11 +70,22 @@ export async function configureProjectCoordinator(
     });
   }
   await ensureProjectMapTools(sessionId, directory, true, extensions);
+  await updateProjectCoordinatorInstructions(sessionId);
+}
+
+export async function updateProjectCoordinatorInstructions(sessionId: string): Promise<void> {
   const client = await getAcpClient();
+  let configured = configuredSessions.get(client);
+  if (!configured) {
+    configured = new Set();
+    configuredSessions.set(client, configured);
+  }
+  if (configured.has(sessionId)) return;
   await client.goose.sessionSystemPromptSet_unstable({
     sessionId,
     mode: 'append',
     key: 'rindert-project-coordinator',
     text: coordinatorInstructions,
   });
+  configured.add(sessionId);
 }

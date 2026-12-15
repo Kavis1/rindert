@@ -33,34 +33,51 @@ function collider(part: MapPart) {
   return { shape: new ConvexPolyhedron(vertices), rotation };
 }
 
-export async function findMapConflicts(
-  candidate: MapPart,
-  parts: MapPart[]
+export function findMapConflicts(candidate: MapPart, parts: readonly MapPart[]) {
+  return findMapBatchConflicts([candidate], parts);
+}
+
+export async function findMapBatchConflicts(
+  candidates: readonly MapPart[],
+  unchanged: readonly MapPart[]
 ): Promise<MapConflict[]> {
+  if (!candidates.length) return [];
   await (ready ??= init().catch((error) => {
     ready = undefined;
     throw error;
   }));
 
-  const { shape, rotation } = collider(candidate);
-  const [x, y, z] = candidate.position;
+  const describe = (part: MapPart) => ({
+    part,
+    radius: Math.hypot(...part.size) / 2,
+    collider: undefined as ReturnType<typeof collider> | undefined,
+  });
+  const targets = unchanged.map(describe);
   const conflicts: MapConflict[] = [];
-  for (const other of parts) {
-    if (other.id === candidate.id) continue;
-    const target = collider(other);
-    // Relative coordinates keep precision when editing far from the map origin.
-    const [ox, oy, oz] = other.position;
-    const contact = shape.contactShape(
-      origin,
-      rotation,
-      target.shape,
-      { x: ox - x, y: oy - y, z: oz - z },
-      target.rotation,
-      0
-    );
-    if (contact && contact.distance < -penetrationTolerance) {
-      conflicts.push({ partId: candidate.id, otherId: other.id });
+  for (const candidate of candidates) {
+    const source = describe(candidate);
+    const [x, y, z] = candidate.position;
+    for (const target of targets) {
+      if (target.part.id === candidate.id) continue;
+      // Relative coordinates keep precision when editing far from the map origin.
+      const [ox, oy, oz] = target.part.position;
+      const delta = { x: ox - x, y: oy - y, z: oz - z };
+      if (Math.hypot(delta.x, delta.y, delta.z) > source.radius + target.radius) continue;
+      const from = (source.collider ??= collider(candidate));
+      const to = (target.collider ??= collider(target.part));
+      const contact = from.shape.contactShape(
+        origin,
+        from.rotation,
+        to.shape,
+        delta,
+        to.rotation,
+        0
+      );
+      if (contact && contact.distance < -penetrationTolerance) {
+        conflicts.push({ partId: candidate.id, otherId: target.part.id });
+      }
     }
+    targets.push(source);
   }
   return conflicts;
 }

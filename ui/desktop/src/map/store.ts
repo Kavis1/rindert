@@ -1,10 +1,12 @@
-import { findMapConflicts } from './collision';
+import { findMapBatchConflicts } from './collision';
 import { randomUUID } from 'node:crypto';
 import { lstat, readFile, realpath, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { isAbsolute, join } from 'node:path';
 import {
+  mapBatchSchema,
   mapEditSchema,
   mapSceneSchema,
+  type MapBatch,
   type MapEdit,
   type MapEditResult,
   type MapScene,
@@ -54,7 +56,16 @@ export class ProjectMapStore {
   }
 
   edit(directory: string, input: MapEdit): Promise<MapEditResult> {
-    const request = mapEditSchema.parse(input);
+    const edit = mapEditSchema.parse(input);
+    return this.editBatch(directory, {
+      revision: edit.revision,
+      remove: edit.action === 'remove' ? [edit.id] : [],
+      put: edit.action === 'put' ? [edit.part] : [],
+    });
+  }
+
+  editBatch(directory: string, input: MapBatch): Promise<MapEditResult> {
+    const request = mapBatchSchema.parse(input);
     // Serialize edits so concurrent requests cannot both commit the same revision.
     const job = this.queue.then(async () => {
       const project = await canonicalMapProject(directory);
@@ -66,30 +77,39 @@ export class ProjectMapStore {
     return job;
   }
 
-  private async apply(project: string, request: MapEdit): Promise<MapEditResult> {
+  private async apply(project: string, request: MapBatch): Promise<MapEditResult> {
     const scene = await loadScene(project);
     const { revision } = scene;
     if (request.revision !== revision) return { status: 'stale', revision };
 
-    const id = request.action === 'put' ? request.part.id : request.id;
-    const existing = scene.parts.findIndex((part) => part.id === id);
-    const parts = [...scene.parts];
-    if (request.action === 'remove') {
-      if (existing < 0) return { status: 'missing', revision };
-      parts.splice(existing, 1);
-    } else if (existing >= 0) {
-      parts[existing] = request.part;
-    } else {
-      parts.push(request.part);
+    const removed = new Set(request.remove);
+    const changed = new Set(request.put.map((part) => part.id));
+    if (
+      (!removed.size && !changed.size) ||
+      removed.size !== request.remove.length ||
+      changed.size !== request.put.length ||
+      request.remove.some((id) => changed.has(id))
+    ) {
+      return { status: 'invalid', revision };
     }
 
-    const next = mapSceneSchema.safeParse({ ...scene, parts, revision: revision + 1 });
-    if (!next.success) return { status: 'invalid', revision };
-    if (request.action === 'put') {
-      const conflicts = await findMapConflicts(request.part, scene.parts).catch(() => null);
-      if (!conflicts) return { status: 'validation_unavailable', revision };
-      if (conflicts.length) return { status: 'conflict', revision, conflicts };
+    const remaining = new Map(scene.parts.map((part) => [part.id, part]));
+    for (const id of removed) {
+      if (!remaining.delete(id)) return { status: 'missing', revision };
     }
+    const unchanged = [...remaining.values()].filter((part) => !changed.has(part.id));
+    for (const part of request.put) remaining.set(part.id, part);
+
+    const next = mapSceneSchema.safeParse({
+      ...scene,
+      parts: [...remaining.values()],
+      revision: revision + 1,
+    });
+    if (!next.success) return { status: 'invalid', revision };
+    const conflicts = await findMapBatchConflicts(request.put, unchanged).catch(() => null);
+    if (!conflicts) return { status: 'validation_unavailable', revision };
+    if (conflicts.length) return { status: 'conflict', revision, conflicts };
+
     const current = await loadScene(project);
     if (JSON.stringify(current) !== JSON.stringify(scene)) {
       return { status: 'stale', revision: current.revision };

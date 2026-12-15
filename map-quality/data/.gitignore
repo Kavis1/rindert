@@ -1,0 +1,5 @@
+# Datasets are local. Track the directory structure without publishing the maps.
+*
+!*/
+!.gitignore
+!.gitkeep

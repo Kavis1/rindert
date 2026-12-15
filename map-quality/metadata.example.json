@@ -1,0 +1,22 @@
+{
+  "id": "example-only",
+  "familyId": "source-or-template-family",
+  "label": "unreviewed",
+  "task": "",
+  "source": {
+    "author": "",
+    "url": "",
+    "permission": "",
+    "generator": "",
+    "rindertVersion": ""
+  },
+  "zone": null,
+  "files": {
+    "map": "",
+    "screenshots": []
+  },
+  "review": {
+    "playtested": false,
+    "issues": []
+  }
+}

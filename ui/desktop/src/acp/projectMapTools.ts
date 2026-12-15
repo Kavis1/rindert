@@ -41,15 +41,16 @@ export async function ensureProjectMapTools(
   directory: string,
   install = false,
   extensions?: SessionExtension[]
-): Promise<void> {
+): Promise<boolean> {
   try {
-    await bindProjectMapTools(sessionId, directory, install, extensions);
+    return await bindProjectMapTools(sessionId, directory, install, extensions);
   } catch (error) {
     // The local map bridge is optional for chat. A later turn can retry binding it.
     console.warn(
       'Could not bind project map tools:',
       error instanceof Error ? error.name : 'unknown'
     );
+    return false;
   }
 }
 
@@ -58,19 +59,20 @@ async function bindProjectMapTools(
   directory: string,
   install = false,
   extensions?: SessionExtension[]
-): Promise<void> {
-  if (!supportsLocalMap()) return;
+): Promise<boolean> {
+  if (!supportsLocalMap()) return false;
 
   const enabled = extensions ?? (await getSessionExtensions(sessionId));
   const existing = hasManagedMap(enabled);
-  if (!existing && !install) return;
+  if (!existing && !install) return false;
 
   const uri = await window.electron.getProjectMapEndpoint(directory);
-  if (existing?.type === 'streamable_http' && existing.uri === uri) return;
+  if (existing?.type === 'streamable_http' && existing.uri === uri) return true;
   await addSessionExtension(sessionId, {
     type: 'streamable_http',
     name,
     description: 'Rindert project map operations and local collision validation',
     uri,
   });
+  return true;
 }

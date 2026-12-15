@@ -1,9 +1,9 @@
 import { z } from 'zod';
 
 const maxStuds = 100_000;
-const maxParts = 256;
+export const maxParts = 256;
 const id = z.string().regex(/^[A-Za-z0-9][A-Za-z0-9_-]{0,63}$/);
-const coordinates = z.number().min(-maxStuds).max(maxStuds);
+export const mapCoordinateSchema = z.number().min(-maxStuds).max(maxStuds);
 const dimension = z.number().min(0.05).max(2048);
 const degrees = z.number().min(-360).max(360);
 
@@ -15,7 +15,11 @@ export const robloxModelRefSchema = z
   .strict();
 
 export type RobloxModelRef = z.infer<typeof robloxModelRefSchema>;
-export const mapPositionSchema = z.tuple([coordinates, coordinates, coordinates]);
+export const mapPositionSchema = z.tuple([
+  mapCoordinateSchema,
+  mapCoordinateSchema,
+  mapCoordinateSchema,
+]);
 export const mapRotationSchema = z.tuple([degrees, degrees, degrees]);
 
 export const mapPartSchema = z
@@ -31,21 +35,30 @@ export const mapPartSchema = z
   .strict()
   .refine((part) => !part.robloxModel || part.shape === 'block');
 
-const revision = z.number().int().nonnegative().safe();
+export const mapRevisionSchema = z.number().int().nonnegative().safe();
 export const mapSceneSchema = z
   .object({
     version: z.literal(1),
-    revision,
+    revision: mapRevisionSchema,
     parts: z.array(mapPartSchema).max(maxParts),
   })
   .strict()
   .refine(({ parts }) => new Set(parts.map((part) => part.id)).size === parts.length);
 
 export const mapEditSchema = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('put'), revision, part: mapPartSchema }).strict(),
-  z.object({ action: z.literal('remove'), revision, id }).strict(),
+  z.object({ action: z.literal('put'), revision: mapRevisionSchema, part: mapPartSchema }).strict(),
+  z.object({ action: z.literal('remove'), revision: mapRevisionSchema, id }).strict(),
 ]);
 
+export const mapBatchSchema = z
+  .object({
+    revision: mapRevisionSchema,
+    remove: z.array(id).max(maxParts),
+    put: z.array(mapPartSchema).max(maxParts),
+  })
+  .strict();
+
+export type MapBatch = z.infer<typeof mapBatchSchema>;
 export type MapPart = z.infer<typeof mapPartSchema>;
 export type MapScene = z.infer<typeof mapSceneSchema>;
 export type MapEdit = z.infer<typeof mapEditSchema>;
