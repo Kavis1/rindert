@@ -32,6 +32,7 @@ import { configureProxy } from './proxy';
 import { startGooseServe } from './gooseServe';
 import { MapMcpBridge } from './map/bridge';
 import { ProjectMapStore } from './map/store';
+import { readRobloxKey, updateRobloxKey } from './map/creatorStoreKey';
 import { studioCommand } from './map/studio';
 import { getLoginShellPath } from './loginShellPath';
 import { GooseServeLeaseRegistry, type GooseServeLease } from './gooseServeLeaseRegistry';
@@ -1904,6 +1905,18 @@ ipcMain.handle('open-external', async (event, url: string) => {
 
 const projectMaps = new ProjectMapStore();
 const mapBridge = new MapMcpBridge(projectMaps);
+
+const robloxKeyFile = path.join(app.getPath('userData'), 'roblox-open-cloud.key');
+
+ipcMain.handle('rindert-roblox:key-status', async (event) => {
+  requireRegularRendererWindow(event);
+  return Boolean(await readRobloxKey(robloxKeyFile));
+});
+
+ipcMain.handle('rindert-roblox:key-update', (event, key: unknown) => {
+  requireRegularRendererWindow(event);
+  return updateRobloxKey(robloxKeyFile, key);
+});
 
 ipcMain.handle('rindert-studio:command', (event) => {
   requireRegularRendererWindow(event);

@@ -4334,6 +4334,27 @@
   "settings.preventSleep.title": {
     "defaultMessage": "Prevent Sleep"
   },
+  "settings.roblox.description": {
+    "defaultMessage": "Save a Roblox Open Cloud API key with Asset Delivery access."
+  },
+  "settings.roblox.error": {
+    "defaultMessage": "Could not access the Roblox key in secure storage."
+  },
+  "settings.roblox.key": {
+    "defaultMessage": "Roblox Open Cloud API key"
+  },
+  "settings.roblox.remove": {
+    "defaultMessage": "Remove key"
+  },
+  "settings.roblox.save": {
+    "defaultMessage": "Save key"
+  },
+  "settings.roblox.saved": {
+    "defaultMessage": "Key saved on this device."
+  },
+  "settings.roblox.title": {
+    "defaultMessage": "Roblox Creator Store"
+  },
   "settings.theme.description": {
     "defaultMessage": "Customize the look and feel of goose"
   },

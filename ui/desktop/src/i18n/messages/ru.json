@@ -4139,6 +4139,27 @@
   "settings.preventSleep.title": {
     "defaultMessage": "Запретить сон"
   },
+  "settings.roblox.description": {
+    "defaultMessage": "Сохраните ключ Roblox Open Cloud с доступом к Asset Delivery."
+  },
+  "settings.roblox.error": {
+    "defaultMessage": "Не удалось получить доступ к ключу Roblox в защищённом хранилище."
+  },
+  "settings.roblox.key": {
+    "defaultMessage": "Ключ API Roblox Open Cloud"
+  },
+  "settings.roblox.remove": {
+    "defaultMessage": "Удалить ключ"
+  },
+  "settings.roblox.save": {
+    "defaultMessage": "Сохранить ключ"
+  },
+  "settings.roblox.saved": {
+    "defaultMessage": "Ключ сохранён на этом устройстве."
+  },
+  "settings.roblox.title": {
+    "defaultMessage": "Roblox Creator Store"
+  },
   "settings.theme.description": {
     "defaultMessage": "Настройте внешний вид и ощущения goose"
   },
