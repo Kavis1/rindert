@@ -5,6 +5,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { creatorStoreSearchSchema, searchCreatorStore } from './creatorStore';
 import { layoutReviewSchema, reviewMapLayout } from './layoutReview';
+import { inspectGlb, localPlacementSchema, readProjectGlb, reviewObjectFacing } from './localModel';
 import { RobloxAssetError } from './robloxDelivery';
 import type { RobloxModels } from './robloxModels';
 import {
@@ -110,6 +111,22 @@ export class MapMcpBridge {
         }
       );
       mcp.registerTool(
+        'review_object_facing',
+        {
+          description:
+            'Check whether an object front faces a target point. Yaw 0 looks along -Z. degreesOff is the horizontal angle between that front and the target. facesTarget is true only within 15 degrees. A 180 degree result means the object faces away. Do not assume a sign faces a path.',
+          inputSchema: {
+            position: mapPositionSchema,
+            rotation: mapRotationSchema,
+            target: mapPositionSchema,
+          },
+        },
+        async ({ position, rotation, target }) => {
+          const result = reviewObjectFacing(position, rotation, target);
+          return reply(result, result.status !== 'ok');
+        }
+      );
+      mcp.registerTool(
         'search_roblox_models',
         {
           description:
@@ -142,24 +159,41 @@ export class MapMcpBridge {
         if (!part.success) throw new RobloxAssetError('unsupported');
         return part.data;
       };
+      const resolveLocal = async ({ file, ...placement }: z.infer<typeof localPlacementSchema>) => {
+        const info = inspectGlb(await readProjectGlb(project, file));
+        const part = mapPartSchema.safeParse({
+          ...placement,
+          size: info.size,
+          shape: 'block',
+          color: '#ffffff',
+          localModel: { file },
+        });
+        if (!part.success) throw new Error('invalid');
+        return { part: part.data, info };
+      };
 
       mcp.registerTool(
         'edit_map_batch',
         {
           description:
-            'Apply a group of map edits atomically in one revision. Pass every exact object ID to delete in remove, primitive placements in put, and original Roblox placements in roblox. Omit unused lists. Unlisted objects stay. Use this for multiple changes in a task. On a conflict or load error the whole batch is rejected.',
+            'Apply a group of map edits atomically in one revision. Pass every exact object ID to delete in remove, primitive placements in put, original Roblox placements in roblox, and project-relative GLB placements in local. Omit unused lists. Unlisted objects stay. Use this for multiple changes in a task. On a conflict or load error the whole batch is rejected.',
           inputSchema: {
             revision: mapRevisionSchema,
             remove: z.array(mapPartSchema.shape.id).max(maxParts).default([]),
             put: z.array(mapPartSchema).max(maxParts).default([]),
             roblox: z.array(robloxPlacementSchema).max(maxParts).default([]),
+            local: z.array(localPlacementSchema).max(maxParts).default([]),
           },
         },
-        async ({ revision, remove, put, roblox }) => {
+        async ({ revision, remove, put, roblox, local }) => {
           if (put.some((part) => part.robloxModel)) {
             return reply({ status: 'use_roblox_list' }, true);
           }
-          if (put.length + roblox.length > maxParts) return reply({ status: 'invalid' }, true);
+          if (put.some((part) => part.localModel)) {
+            return reply({ status: 'use_local_list' }, true);
+          }
+          if (put.length + roblox.length + local.length > maxParts)
+            return reply({ status: 'invalid' }, true);
           const current = (await this.store.read(project)).scene.revision;
           if (revision !== current) return reply({ status: 'stale', revision: current }, true);
 
@@ -168,6 +202,13 @@ export class MapMcpBridge {
           for (const placement of roblox) {
             try {
               parts.push(await resolveRoblox(placement, sizes));
+            } catch (error) {
+              return failed(error, placement.id);
+            }
+          }
+          for (const placement of local) {
+            try {
+              parts.push((await resolveLocal(placement)).part);
             } catch (error) {
               return failed(error, placement.id);
             }
@@ -213,6 +254,39 @@ export class MapMcpBridge {
       }
 
       mcp.registerTool(
+        'inspect_local_model',
+        {
+          description:
+            'Read a project-relative .glb exported from Blender. Returns its bounding size in studs, center, and every material emissive factor. Empty emissive means the file has no glow. This check uses the file, not a render.',
+          inputSchema: { file: localPlacementSchema.shape.file },
+        },
+        async ({ file }) => {
+          try {
+            return reply({ status: 'ok', ...inspectGlb(await readProjectGlb(project, file)) });
+          } catch (error) {
+            return failed(error);
+          }
+        }
+      );
+      mcp.registerTool(
+        'put_local_model',
+        {
+          description:
+            'Place a project-relative .glb on the map. Size comes from the file bounds. Position is the center of those bounds. Rotation is degrees and yaw 0 faces -Z. Use the current map revision. Call review_object_facing for signs before saving.',
+          inputSchema: { ...localPlacementSchema.shape, revision: mapRevisionSchema },
+        },
+        async ({ revision, ...placement }) => {
+          try {
+            const { part } = await resolveLocal(placement);
+            const result = await this.store.edit(project, { action: 'put', revision, part });
+            return reply(result, result.status !== 'saved');
+          } catch (error) {
+            return failed(error);
+          }
+        }
+      );
+
+      mcp.registerTool(
         'put_map_part',
         {
           description:
@@ -221,6 +295,7 @@ export class MapMcpBridge {
         },
         async ({ revision, part }) => {
           if (part.robloxModel) return reply({ status: 'use_put_roblox_model' }, true);
+          if (part.localModel) return reply({ status: 'use_put_local_model' }, true);
           const result = await this.store.edit(
             project,
             mapEditSchema.parse({ action: 'put', revision, part })

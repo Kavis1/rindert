@@ -192,6 +192,7 @@ export default function MapEditor({ directory }: { directory: string }) {
           </p>
         ) : (
           <MapViewport
+            directory={directory}
             parts={parts}
             selected={draft?.part.id}
             title={t(messages.canvas)}

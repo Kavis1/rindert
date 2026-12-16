@@ -31,8 +31,10 @@ import { installBackendCertificateVerifiers } from './backendCertificateVerifier
 import { configureProxy } from './proxy';
 import { startGooseServe } from './gooseServe';
 import { MapMcpBridge } from './map/bridge';
+import { installProjectSpecialists } from './map/installProjectSpecialists';
 import { ProjectMapStore } from './map/store';
 import { RobloxModels } from './map/robloxModels';
+import { readProjectGlb } from './map/localModel';
 import { robloxModelRefSchema } from './map/schema';
 import { readRobloxKey, updateRobloxKey } from './map/creatorStoreKey';
 import { studioCommand } from './map/studio';
@@ -1164,6 +1166,7 @@ const createChat = async (
 
     let gooseServeResult: Awaited<ReturnType<typeof startGooseServe>>;
     try {
+      await installProjectSpecialists(rindertDataRoot);
       gooseServeResult = await startGooseServe({
         serverSecret,
         dir: workingDir,
@@ -1913,6 +1916,14 @@ const mapBridge = new MapMcpBridge(projectMaps, robloxModels);
 ipcMain.handle('rindert-roblox:load-model', (event, input) => {
   requireRegularRendererWindow(event);
   return robloxModels.load(robloxModelRefSchema.parse(input));
+});
+
+ipcMain.handle('rindert-map:load-local-model', async (event, directory: unknown, file: unknown) => {
+  requireRegularRendererWindow(event);
+  if (typeof directory !== 'string' || typeof file !== 'string') {
+    throw new Error('invalid');
+  }
+  return readProjectGlb(directory, file);
 });
 
 ipcMain.handle('rindert-roblox:key-status', async (event) => {

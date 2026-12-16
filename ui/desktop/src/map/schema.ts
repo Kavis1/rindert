@@ -30,10 +30,13 @@ export const mapPartSchema = z
     size: z.tuple([dimension, dimension, dimension]),
     rotation: mapRotationSchema,
     robloxModel: robloxModelRefSchema.optional(),
+    localModel: z.object({ file: z.string() }).strict().optional(),
     color: z.string().regex(/^#[0-9a-f]{6}$/i),
   })
   .strict()
-  .refine((part) => !part.robloxModel || part.shape === 'block');
+  .refine((part) => !part.robloxModel || part.shape === 'block')
+  .refine((part) => !part.localModel || part.shape === 'block')
+  .refine((part) => !(part.robloxModel && part.localModel));
 
 export const mapRevisionSchema = z.number().int().nonnegative().safe();
 export const mapSceneSchema = z

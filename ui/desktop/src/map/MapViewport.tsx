@@ -21,6 +21,8 @@ import {
   MathUtils,
 } from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { inspectGlb } from './localModelInfo';
 import { disposeRobloxModel, prepareRobloxModel } from './robloxViewport';
 import type { RobloxModel } from './robloxModels';
 import type { MapPart } from './schema';
@@ -61,6 +63,7 @@ function clear(group: Group) {
 
 export function MapViewport({
   parts,
+  directory,
   selected,
   title,
   frame,
@@ -69,6 +72,7 @@ export function MapViewport({
   onModelError,
 }: {
   parts: MapPart[];
+  directory: string;
   selected?: string;
   title: string;
   frame: number;
@@ -78,7 +82,7 @@ export function MapViewport({
 }) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<{ group: Group; fit: () => void; render: () => void }>(null);
-  const modelRequests = useRef(new Map<string, Promise<RobloxModel>>());
+  const modelRequests = useRef(new Map<string, Promise<RobloxModel | Uint8Array>>());
   const callbacks = useRef({ onSelect, onUnavailable, onModelError });
   const followScene = useRef(true);
   const previousParts = useRef<MapPart[]>(undefined);
@@ -194,13 +198,23 @@ export function MapViewport({
     let active = true;
     const cache = modelRequests.current;
     const referenced = new Set<string>();
-    const requests = parts.map(({ robloxModel }) => {
-      if (!robloxModel) return undefined;
-      const key = `${robloxModel.assetId}:${robloxModel.version}`;
+    const requests = parts.map((part) => {
+      const robloxModel = part.robloxModel;
+      const localModel = part.localModel;
+      const key = robloxModel
+        ? `${robloxModel.assetId}:${robloxModel.version}`
+        : localModel
+          ? `local:${directory}:${localModel.file}`
+          : undefined;
+      if (!key) return undefined;
       referenced.add(key);
       const cached = cache.get(key);
       if (cached) return cached;
-      const request = window.electron.loadRobloxModel(robloxModel).catch((error: unknown) => {
+      const request = (
+        robloxModel
+          ? window.electron.loadRobloxModel(robloxModel)
+          : window.electron.loadLocalModel(directory, localModel!.file)
+      ).catch((error: unknown) => {
         if (cache.get(key) === request) cache.delete(key);
         throw error;
       });
@@ -216,6 +230,39 @@ export function MapViewport({
         const loaded = models[index];
         if (loaded.status === 'rejected') return;
         const model = loaded.value;
+        if (model instanceof Uint8Array) {
+          const info = inspectGlb(model);
+          const holder = new Group();
+          holder.name = part.id;
+          holder.position.set(...part.position);
+          const [x, y, z] = part.rotation.map(MathUtils.degToRad);
+          holder.rotation.set(x, y, z, 'XYZ');
+          holder.scale.set(
+            part.size[0] / info.size[0],
+            part.size[1] / info.size[1],
+            part.size[2] / info.size[2]
+          );
+          viewport.group.add(holder);
+          new GLTFLoader().parse(
+            Uint8Array.from(model).buffer,
+            '',
+            (gltf) => {
+              if (!active) {
+                disposeRobloxModel(gltf.scene);
+                return;
+              }
+              gltf.scene.position.set(-info.center[0], -info.center[1], -info.center[2]);
+              holder.add(gltf.scene);
+              if (part.id === selected) viewport.group.add(new BoxHelper(holder, 0x58a8ff));
+              if (followScene.current) viewport.fit();
+              else viewport.render();
+            },
+            () => {
+              if (active) callbacks.current.onModelError(true);
+            }
+          );
+          return;
+        }
         if (!model) {
           viewport.group.add(meshFor(part, part.id === selected));
           return;
@@ -239,7 +286,7 @@ export function MapViewport({
     return () => {
       active = false;
     };
-  }, [parts, selected]);
+  }, [parts, selected, directory]);
 
   useEffect(() => {
     followScene.current = true;

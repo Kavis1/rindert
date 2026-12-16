@@ -131,6 +131,7 @@ type ElectronAPI = {
   readProjectMap: (directory: string) => Promise<MapState>;
   editProjectMap: (directory: string, request: MapEdit) => Promise<MapEditResult>;
   loadRobloxModel: (ref: RobloxModelRef) => Promise<RobloxModel>;
+  loadLocalModel: (directory: string, file: string) => Promise<Uint8Array>;
   hasRobloxOpenCloudKey: () => Promise<boolean>;
   updateRobloxOpenCloudKey: (key: string | null) => Promise<boolean>;
   getRobloxStudioCommand: () => Promise<string>;
@@ -232,6 +233,8 @@ const electronAPI: ElectronAPI = {
     ipcRenderer.invoke('write-file', filePath, content),
   ensureDirectory: (dirPath: string) => ipcRenderer.invoke('ensure-directory', dirPath),
   loadRobloxModel: (ref) => ipcRenderer.invoke('rindert-roblox:load-model', ref),
+  loadLocalModel: (directory, file) =>
+    ipcRenderer.invoke('rindert-map:load-local-model', directory, file),
   hasRobloxOpenCloudKey: () => ipcRenderer.invoke('rindert-roblox:key-status'),
   updateRobloxOpenCloudKey: (key) => ipcRenderer.invoke('rindert-roblox:key-update', key),
   getRobloxStudioCommand: () => ipcRenderer.invoke('rindert-studio:command'),

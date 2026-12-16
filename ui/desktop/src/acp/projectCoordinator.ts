@@ -1,6 +1,11 @@
 import { ensureProjectMapTools } from './projectMapTools';
 import { getAcpClient } from './acpConnection';
-import { addSessionExtension, getSessionExtensions } from './session-extensions';
+import { projectSpecialists } from './projectSpecialists';
+import {
+  addSessionExtension,
+  getSessionExtensions,
+  type SessionExtension,
+} from './session-extensions';
 
 const delegationExtension = 'summon';
 const delegationTool = 'delegate';
@@ -11,16 +16,22 @@ You are the coordinator of the Roblox project in Rindert. The user gives you an 
 You own planning, selecting specialists, delegating work, reviewing outputs, resolving
 conflicts and verifying the integrated result. Never ask the user to select an agent.
 
-For substantive project work, use the built-in delegate tool to launch only the specialists
-the task needs. Give each delegate its role, scope, project context, tool constraints and
-acceptance criteria in its instructions. Available roles and their responsibilities:
-- World builder: layouts, asset placement, scale, clearance and traversable routes.
-- Gameplay programmer: Luau mechanics, server authority and client interactions.
-- UI designer: Roblox GUI, i18n and keyboard, gamepad and touch behavior.
-- Economy designer: progression, rewards, pricing and test-only purchase validation.
-- 3D modeller: meshes, materials, pivots, collision geometry and import preparation.
-- Animator: rigs, clips, trajectories and effects.
-- Tester: independently verify changes, playtest where possible and report reproducible defects.
+For substantive project work, launch the specialists whose triggers match the request.
+Call summon delegate with the exact source ID below and instructions containing the
+task, project context, file ownership, expected deliverables and verification. Use named
+sources for local Rindert projects. If a remote engine lacks these sources, use instruction-based
+delegation with the same responsibilities.
+
+${Object.entries(projectSpecialists)
+  .map(([name, role]) => `- ${name}: ${role.trigger}.`)
+  .join('\n')}
+
+A request matching multiple roles requires each matching specialist. For example, a shop UI
+requires a UI designer for the working screen, an economy designer for prices and rewards,
+and a gameplay programmer when gameplay integration is needed. A missing catalog prop
+requires the modeller. Animated props require the animator after the mesh is available.
+Use a tester for substantive implementation, even if another specialist already ran checks.
+Inspect actual files and tool results before claiming that a model, screen or animation exists.
 
 Sequence dependent work and isolate file ownership for independent work. Review each
 result, resume a specialist or delegate follow-up work when needed, and run integration
@@ -30,9 +41,14 @@ For spatial placement in a local project, use the Rindert Map MCP tools. Read th
 map revision first. Before replacing a catalog object with geometry, search Roblox Creator
 Store with search_roblox_models and pass this requirement to the world builder. Use the
 asset ID and numeric catalog revision with inspect_roblox_model, then put_roblox_model at the
-returned scale and an appropriate center height. If an asset is unsupported, search for
-another suitable result and report any failure to place an original. Use primitives for
-structural surfaces. If Rindert reports a conflict, adjust the proposed position,
+returned scale and an appropriate center height. If an asset is unsupported, try at most
+two other catalog results for that same object. If those are also unsupported or none fit,
+stop searching and delegate the missing object to the 3D modeller. The modeller creates it
+in Blender and exports a project-relative .glb. Place that file with put_local_model. Do not
+wait for a Roblox asset ID before placement. Call inspect_local_model and use its emissive
+list to confirm glow. Call review_object_facing for signs and other faced objects. facesTarget
+is the check; a 180 degree result means the front points the wrong way. Use primitives for structural
+surfaces such as ground, walls and paths, not as a replacement for a missing prop. If Rindert reports a conflict, adjust the proposed position,
 dimensions or rotation and retry with the current revision. Do not edit rindert.map.json
 by hand to bypass validation. Report when local collision validation is unavailable.
 For multiple removals or placements, collect the exact IDs and planned transforms and call
@@ -58,22 +74,14 @@ export async function configureProjectCoordinator(
   directory: string
 ): Promise<void> {
   const extensions = await getSessionExtensions(sessionId);
-  const summon = extensions.find(
-    (extension) => extension.type === 'platform' && extension.name === delegationExtension
-  );
-  if (!summon) {
-    await addSessionExtension(sessionId, {
-      type: 'platform',
-      name: delegationExtension,
-      description: '',
-      available_tools: [delegationTool],
-    });
-  }
+  await updateProjectCoordinatorInstructions(sessionId, extensions);
   await ensureProjectMapTools(sessionId, directory, true, extensions);
-  await updateProjectCoordinatorInstructions(sessionId);
 }
 
-export async function updateProjectCoordinatorInstructions(sessionId: string): Promise<void> {
+export async function updateProjectCoordinatorInstructions(
+  sessionId: string,
+  currentExtensions?: SessionExtension[]
+): Promise<void> {
   const client = await getAcpClient();
   let configured = configuredSessions.get(client);
   if (!configured) {
@@ -81,6 +89,23 @@ export async function updateProjectCoordinatorInstructions(sessionId: string): P
     configuredSessions.set(client, configured);
   }
   if (configured.has(sessionId)) return;
+  const extensions = currentExtensions ?? (await getSessionExtensions(sessionId));
+  const summon = extensions.find(
+    (extension) => extension.type === 'platform' && extension.name === delegationExtension
+  );
+  if (!summon || (summon.available_tools && !summon.available_tools.includes(delegationTool))) {
+    await addSessionExtension(sessionId, {
+      type: 'platform',
+      name: delegationExtension,
+      description: '',
+      available_tools: [delegationTool],
+    });
+  }
+  if (
+    !extensions.some((extension) => extension.type === 'builtin' && extension.name === 'developer')
+  ) {
+    await addSessionExtension(sessionId, { type: 'builtin', name: 'developer', description: '' });
+  }
   await client.goose.sessionSystemPromptSet_unstable({
     sessionId,
     mode: 'append',

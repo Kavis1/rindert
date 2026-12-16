@@ -1,4 +1,4 @@
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
@@ -7,6 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { MapMcpBridge } from './bridge';
 import { findMapConflicts } from './collision';
 import { reviewMapLayout } from './layoutReview';
+import { inspectGlb, reviewObjectFacing } from './localModel';
 import type { MapPart } from './schema';
 import { ProjectMapStore } from './store';
 
@@ -227,4 +228,85 @@ it('reports when proposed scenery fills only one cell of its intended zone', () 
     outsideIds: ['pine'],
     coverage: { x: 0.1, z: 0.1 },
   });
+});
+
+function glb(json: object) {
+  const text = JSON.stringify(json);
+  const padded = text + ' '.repeat((4 - (text.length % 4)) % 4);
+  const jsonBytes = Buffer.from(padded);
+  const header = Buffer.alloc(20);
+  header.writeUInt32LE(0x46546c67, 0);
+  header.writeUInt32LE(2, 4);
+  header.writeUInt32LE(20 + jsonBytes.length, 8);
+  header.writeUInt32LE(jsonBytes.length, 12);
+  header.writeUInt32LE(0x4e4f534a, 16);
+  return Buffer.concat([header, jsonBytes]);
+}
+
+it('reads glow from a Blender glb and measures whether a sign faces its target', () => {
+  const info = inspectGlb(
+    glb({
+      materials: [{ emissiveFactor: [0.2, 1, 0.1] }, { emissiveFactor: [0, 0, 0] }],
+      meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+      accessors: [{ min: [0, 0, 0], max: [2, 4, 6] }],
+      scene: 0,
+      scenes: [{ nodes: [0] }],
+      nodes: [{ translation: [10, 0, 0], children: [1] }, { mesh: 0, scale: [2, 1, 1] }],
+    })
+  );
+  expect(info.emissive).toEqual([{ index: 0, factor: [0.2, 1, 0.1] }]);
+  expect(info.size).toEqual([4, 4, 6]);
+  expect(info.center).toEqual([12, 2, 3]);
+  expect(reviewObjectFacing([0, 1, 0], [0, 0, 0], [0, 1, -8])).toMatchObject({
+    facesTarget: true,
+    degreesOff: 0,
+  });
+  expect(reviewObjectFacing([0, 1, 0], [0, 180, 0], [0, 1, -8]).facesTarget).toBe(false);
+});
+
+it('places a project glb without a Roblox asset id', async () => {
+  const store = new ProjectMapStore();
+  const bridge = new MapMcpBridge(store);
+  const client = new Client({ name: 'local-model-test', version: '1' });
+  await mkdir(join(directory, 'models'), { recursive: true });
+  await writeFile(
+    join(directory, 'models', 'mushroom.glb'),
+    glb({
+      materials: [{ emissiveFactor: [1, 0.4, 0] }],
+      meshes: [{ primitives: [{ attributes: { POSITION: 0 } }] }],
+      accessors: [{ min: [-1, 0, -1], max: [1, 3, 1] }],
+    })
+  );
+  try {
+    await client.connect(
+      new StreamableHTTPClientTransport(new URL(await bridge.endpoint(directory)))
+    );
+    const inspected = await client.callTool({
+      name: 'inspect_local_model',
+      arguments: { file: 'models/mushroom.glb' },
+    });
+    expect(inspected).toMatchObject({ isError: false });
+    expect(JSON.parse((inspected.content as { text: string }[])[0].text).emissive).toEqual([
+      { index: 0, factor: [1, 0.4, 0] },
+    ]);
+    const placed = await client.callTool({
+      name: 'put_local_model',
+      arguments: {
+        revision: 0,
+        file: 'models/mushroom.glb',
+        id: 'mushroom',
+        position: [0, 1.5, 0],
+        rotation: [0, 0, 0],
+      },
+    });
+    expect(placed).toMatchObject({ isError: false });
+    expect((await store.read(directory)).scene.parts[0]).toMatchObject({
+      id: 'mushroom',
+      size: [2, 3, 2],
+      localModel: { file: 'models/mushroom.glb' },
+    });
+  } finally {
+    await client.close();
+    bridge.close();
+  }
 });
