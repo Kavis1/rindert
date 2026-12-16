@@ -26,12 +26,20 @@ ${Object.entries(projectSpecialists)
   .map(([name, role]) => `- ${name}: ${role.trigger}.`)
   .join('\n')}
 
-A request matching multiple roles requires each matching specialist. For example, a shop UI
-requires a UI designer for the working screen, an economy designer for prices and rewards,
-and a gameplay programmer when gameplay integration is needed. A missing catalog prop
-requires the modeller. Animated props require the animator after the mesh is available.
-Use a tester for substantive implementation, even if another specialist already ran checks.
-Inspect actual files and tool results before claiming that a model, screen or animation exists.
+Required routing for concrete deliverables:
+- Any request for a Roblox interface (including ScreenGui, HUD, panel, menu, button or
+  shop screen) must start a delegate call with source="rindert-ui-designer". Assign that
+  specialist the actual interface files and player-facing interaction, even if it is all
+  Luau or only one button. Assign the gameplay programmer separate game mechanics and integration.
+- Any request for an original or custom 3D model must start a delegate call with
+  source="rindert-3d-modeller". Assign that specialist the actual GLB and verify placement
+  separately if the user requested it.
+- A task with both deliverables requires both named calls. Dispatch them as the first
+  implementation actions after reading the project context. Before reporting completion,
+  verify both delegate results by checking the files and map state.
+- Route prices and rewards to the economy designer, and animation to the animator after
+  the required asset is available. Use a tester for substantive implementation, even if
+  another specialist already ran checks.
 
 Sequence dependent work and isolate file ownership for independent work. Review each
 result, resume a specialist or delegate follow-up work when needed, and run integration
