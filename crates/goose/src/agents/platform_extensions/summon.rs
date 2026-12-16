@@ -1251,7 +1251,18 @@ impl SummonClient {
             )),
         );
 
-        if let Some(filter) = &params.extensions {
+        if params.source.as_deref() == Some("rindert-3d-modeller") {
+            if !extensions
+                .iter()
+                .any(|extension| extension.name() == "blender")
+            {
+                anyhow::bail!(
+                    "Enable Blender MCP (blender) for this project before delegating 3D modelling"
+                );
+            }
+            extensions
+                .retain(|extension| matches!(extension.name().as_str(), "blender" | "rindert_map"));
+        } else if let Some(filter) = &params.extensions {
             if filter.is_empty() {
                 extensions = Vec::new();
             } else {
@@ -1600,6 +1611,32 @@ mod tests {
                 expected
             );
         }
+        let modeller = DelegateParams {
+            source: Some("rindert-3d-modeller".into()),
+            extensions: Some(vec!["summon".into()]),
+            ..Default::default()
+        };
+        let missing = client
+            .resolve_subagent_config(&modeller, &empty_recipe(), &parent)
+            .await
+            .err()
+            .expect("missing Blender MCP must reject a modeller delegation");
+        assert!(missing.to_string().contains("Enable Blender MCP"));
+
+        let recipe = Recipe::from_content(
+            "title: Child\ndescription: Child\nprompt: Run\nextensions:\n  - type: stdio\n    name: blender\n    cmd: uvx\n  - type: stdio\n    name: rindert_map\n    cmd: test\n  - type: platform\n    name: summon\n",
+        )?;
+        let resolved = client
+            .resolve_subagent_config(&modeller, &recipe, &parent)
+            .await?;
+        assert_eq!(
+            resolved
+                .extensions
+                .iter()
+                .map(|config| config.name())
+                .collect::<Vec<_>>(),
+            ["blender", "rindert_map"]
+        );
         Ok(())
     }
 

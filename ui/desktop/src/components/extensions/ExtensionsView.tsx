@@ -42,6 +42,14 @@ const i18n = defineMessages({
     id: 'extensionsView.addStudio',
     defaultMessage: 'Add Roblox Studio',
   },
+  addBlender: {
+    id: 'extensionsView.addBlender',
+    defaultMessage: 'Add Blender MCP',
+  },
+  blenderDescription: {
+    id: 'extensionsView.blenderDescription',
+    defaultMessage: 'Connect to the MCP for Blender add-on running in Blender.',
+  },
   studioDescription: {
     id: 'extensionsView.studioDescription',
     defaultMessage: 'Connect to an open Roblox Studio project through MCP.',
@@ -136,6 +144,17 @@ export default function ExtensionsView({
     }
   };
 
+  const openBlenderExtension = () => {
+    setAddFormData({
+      ...getDefaultFormData(),
+      name: 'blender',
+      description: intl.formatMessage(i18n.blenderDescription),
+      cmd: 'uvx mcp-for-blender@2.6.6 --host 127.0.0.1',
+      envVars: [{ key: 'BLENDER_MCP_SAFE_MODE', value: '1', isEdited: true }],
+    });
+    setIsAddModalOpen(true);
+  };
+
   const handleModalClose = () => {
     setIsAddModalOpen(false);
   };
@@ -179,6 +198,11 @@ export default function ExtensionsView({
 
             {/* Action Buttons */}
             <div className="flex flex-wrap gap-4 mb-8">
+              {window.appConfig?.get('GOOSE_EXTERNAL_BACKEND') !== true && (
+                <Button variant="secondary" onClick={openBlenderExtension}>
+                  {intl.formatMessage(i18n.addBlender)}
+                </Button>
+              )}
               <Button
                 className="flex items-center gap-2 justify-center"
                 variant="default"

@@ -1163,11 +1163,17 @@
   "extensionsView.studioMissing": {
     "defaultMessage": "Не удалось найти StudioMCP. Установите или обновите Roblox Studio и включите MCP-сервер в настройках Assistant."
   },
+  "extensionsView.addBlender": {
+    "defaultMessage": "Добавить Blender MCP"
+  },
   "extensionsView.addCustomExtension": {
     "defaultMessage": "Добавить пользовательское расширение"
   },
   "extensionsView.addExtension": {
     "defaultMessage": "Добавить расширение"
+  },
+  "extensionsView.blenderDescription": {
+    "defaultMessage": "Подключение к работающему дополнению MCP for Blender."
   },
   "extensionsView.browseExtensions": {
     "defaultMessage": "Просмотреть расширения"

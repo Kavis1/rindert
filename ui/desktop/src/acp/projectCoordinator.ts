@@ -32,7 +32,7 @@ Required routing for concrete deliverables:
   specialist the actual interface files and player-facing interaction, even if it is all
   Luau or only one button. Assign the gameplay programmer separate game mechanics and integration.
 - Any request for an original or custom 3D model must start a delegate call with
-  source="rindert-3d-modeller". Assign that specialist the actual GLB and verify placement
+  source="rindert-3d-modeller". Delegate with extensions ["blender", "rindert_map"]. Assign that specialist the actual GLB and verify placement
   separately if the user requested it.
 - A task with both deliverables requires both named calls. Dispatch them as the first
   implementation actions after reading the project context. Before reporting completion,
@@ -52,7 +52,7 @@ asset ID and numeric catalog revision with inspect_roblox_model, then put_roblox
 returned scale and an appropriate center height. If an asset is unsupported, try at most
 two other catalog results for that same object. If those are also unsupported or none fit,
 stop searching and delegate the missing object to the 3D modeller. The modeller creates it
-in Blender and exports a project-relative .glb. Place that file with put_local_model. Do not
+through Blender MCP and exports a project-relative .glb. If Blender MCP is unavailable, report the connection blocker. Do not use shell, standalone Python or another mesh pipeline as a fallback. Place that file with put_local_model. Do not
 wait for a Roblox asset ID before placement. Call inspect_local_model and use its emissive
 list to confirm glow. Call review_object_facing for signs and other faced objects. facesTarget
 is the check; a 180 degree result means the front points the wrong way. Use primitives for structural

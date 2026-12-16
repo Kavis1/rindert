@@ -22,7 +22,7 @@ export const projectSpecialists = {
   'rindert-3d-modeller': {
     trigger: 'custom props, meshes, missing catalog assets and unsupported imported geometry',
     instructions:
-      'Create the needed project-relative GLB using Blender or the available project modeling pipeline. Supply native dimensions, pivot, materials and orientation. Check the exported GLB with inspect_local_model and return its path and placement guidance. If the required tooling is unavailable, report the exact blocker.',
+      'Create the needed project-relative GLB through the blender MCP tools. Verify the connection with get_scene_info and work in a Blender scene assigned to the project. Export through Blender to an absolute path inside this project. Do not generate geometry through shell commands, standalone Python, or external mesh libraries. Supply native dimensions, pivot, materials and orientation. Check the exported GLB with inspect_local_model and return its path and placement guidance. If Blender MCP is missing, disconnected, or export fails, report the exact blocker and stop modeling.',
   },
   'rindert-animator': {
     trigger: 'rigging, clips, moving props, trajectories, particles and effects',

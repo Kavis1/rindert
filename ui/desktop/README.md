@@ -127,3 +127,12 @@ Then start the desktop app from `ui/desktop`:
 ```bash
 GOOSE_EXTERNAL_BACKEND=true GOOSE_EXTERNAL_BACKEND_URL=http://127.0.0.1:3000 GOOSE_SERVER__SECRET_KEY=test pnpm run start-gui
 ```
+
+### Blender MCP for project modelling
+
+1. Install Blender and the matching [MCP for Blender add-on](https://github.com/ahujasid/mcp-for-blender). Install the add-on with `uvx mcp-for-blender@2.6.6 install-addon` and enable it in Blender.
+2. Open a Blender scene for your Rindert project. In Blender's 3D viewport sidebar, open **MCP for Blender** and start its server on the loopback interface.
+3. In Rindert, open **Extensions → Add Blender MCP** and save the preset. New project chats inherit the enabled extension. For open chats, enable the `blender` extension from the chat's extension controls.
+4. Ask the coordinator for a custom prop. The modeller uses Blender MCP to export a project-local GLB, and the map tools can validate and place it.
+
+The preset enables upstream script checks with `BLENDER_MCP_SAFE_MODE=1`. Keep the add-on socket on loopback.

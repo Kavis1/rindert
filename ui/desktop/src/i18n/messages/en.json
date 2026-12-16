@@ -1208,6 +1208,9 @@
   "extensionsSection.updateExtension": {
     "defaultMessage": "Update Extension"
   },
+  "extensionsView.addBlender": {
+    "defaultMessage": "Add Blender MCP"
+  },
   "extensionsView.addCustomExtension": {
     "defaultMessage": "Add custom extension"
   },
@@ -1216,6 +1219,9 @@
   },
   "extensionsView.addStudio": {
     "defaultMessage": "Add Roblox Studio"
+  },
+  "extensionsView.blenderDescription": {
+    "defaultMessage": "Connect to the MCP for Blender add-on running in Blender."
   },
   "extensionsView.browseExtensions": {
     "defaultMessage": "Browse extensions"
